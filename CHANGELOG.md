@@ -3,6 +3,13 @@
 This fork keeps the original's version numbers and adds a fourth digit or a new minor. The
 original's history (up to 1.6.14) is in the git log below the fork's first commit.
 
+## 1.8.6-beta5
+
+Live TV on the antenna. Not yet tried on the TV from Salotto.
+
+- Android TV: *Live TV* opens the antenna channels. It used to open the TV app on the source
+  it was last on, HDMI included.
+
 ## 1.8.6-beta4
 
 Tiles and the Input button on Android TV. Not yet tried on the TV.

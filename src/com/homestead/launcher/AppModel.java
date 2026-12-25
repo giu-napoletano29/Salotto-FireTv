@@ -522,16 +522,35 @@ public final class AppModel {
         return null;
     }
 
+    /**
+     * Android TV: asks the TV's app for the built-in tuner's channels, so it shows the antenna
+     * whatever source it was last on (opened plainly it goes back to that one, HDMI included).
+     * Checked on a TCL Android TV 11. Null without a tuner and an app for it.
+     */
+    static Intent tunerIntent(Context c) {
+        String pkg = tvAppPackage(c);
+        String tuner = hardwareTunerId(c);
+        if (pkg == null || tuner == null) return null;
+        Intent i = new Intent(Intent.ACTION_VIEW);
+        i.setDataAndType(TvContract.buildChannelsUriForInput(tuner), TvContract.Channels.CONTENT_TYPE);
+        i.setPackage(pkg);
+        return i;
+    }
+
     private static boolean hasHardwareTuner(Context c) {
+        return hardwareTunerId(c) != null;
+    }
+
+    private static String hardwareTunerId(Context c) {
         try {
             TvInputManager tim = (TvInputManager) c.getSystemService(Context.TV_INPUT_SERVICE);
             List<TvInputInfo> list = (tim == null) ? null : tim.getTvInputList();
-            if (list == null) return false;
+            if (list == null) return null;
             for (int i = 0; i < list.size(); i++) {
-                if (isHardwareTuner(list.get(i))) return true;
+                if (isHardwareTuner(list.get(i))) return list.get(i).getId();
             }
         } catch (Throwable t) { }
-        return false;
+        return null;
     }
 
     /**

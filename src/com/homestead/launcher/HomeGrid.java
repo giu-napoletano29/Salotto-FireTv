@@ -1029,6 +1029,24 @@ public class HomeGrid implements SettingsPanel.Host {
         return p.root;
     }
 
+    /** Android TV's "Live TV": the antenna, else (an app that does not take the request) the app. */
+    private void openTuner() {
+        try {
+            Intent i = AppModel.tunerIntent(ctx);
+            ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            return;
+        } catch (Throwable t) {
+            android.util.Log.w("Homestead", "tuner channels not opened: " + t);
+        }
+        try {
+            Intent i = ctx.getPackageManager()
+                    .getLeanbackLaunchIntentForPackage(AppModel.tvAppPackage(ctx));
+            ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        } catch (Throwable t) {
+            Toast.makeText(ctx, R.string.home_livetv_failed, Toast.LENGTH_SHORT).show();
+        }
+    }
+
     /** The Amazon Appstore - where new apps come from; managing installed ones is in System settings. */
     private void openAppstore() {
         // Amazon's Appstore, else the Play Store (a TV app, often only in the leanback
@@ -2845,13 +2863,7 @@ public class HomeGrid implements SettingsPanel.Host {
         if (it.type == AppModel.TYPE_LIVETV) {
             logOpen(it.label);
             if (!Platform.isFireTv(ctx)) {
-                try {
-                    Intent i = ctx.getPackageManager()
-                            .getLeanbackLaunchIntentForPackage(AppModel.tvAppPackage(ctx));
-                    ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-                } catch (Throwable t) {
-                    Toast.makeText(ctx, R.string.home_livetv_failed, Toast.LENGTH_SHORT).show();
-                }
+                openTuner();
                 return;
             }
             try {
