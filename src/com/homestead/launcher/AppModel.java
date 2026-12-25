@@ -27,6 +27,7 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
+import android.media.tv.TvContract;
 import android.media.tv.TvInputInfo;
 import android.media.tv.TvInputManager;
 import android.util.DisplayMetrics;
@@ -280,6 +281,8 @@ public final class AppModel {
         // FireTV Player only stays off while Prime Video itself has a tile; a TV without the
         // Prime Video app keeps it, in case it is the Prime Video app there.
         boolean hidePlayer = launchable(pm, PRIME_VIDEO_PKG);
+        // On Android TV the TV's own app is the "Live TV" tile: no second tile for it.
+        String tvPkg = tvAppPackage(c);
 
         // LEANBACK first so a package that declares both is classified as a TV app.
         String[] cats = { Intent.CATEGORY_LEANBACK_LAUNCHER, Intent.CATEGORY_LAUNCHER };
@@ -297,6 +300,7 @@ public final class AppModel {
                 // stands the redirect down; listing it directly would just bounce back.
                 if (AMAZON_LAUNCHER.equals(ai.packageName)) continue;
                 if (hidePlayer && FIRETV_PLAYER_PKG.equals(ai.packageName)) continue;
+                if (ai.packageName.equals(tvPkg)) continue;
                 if (!seen.add(ai.packageName)) continue;
 
                 Item a = new Item();
@@ -483,15 +487,46 @@ public final class AppModel {
     }
 
     /**
-     * True when this device has a built-in tuner and Amazon's Live TV TuneService, the same
-     * service the remote's TV button starts. It is exported without a permission, so any
-     * app can start it; it resumes the last watched channel.
+     * True when this device has a built-in tuner and something to watch it with. On Fire TV
+     * that is Amazon's Live TV TuneService, the same service the remote's TV button starts: it
+     * is exported without a permission, so any app can start it, and it resumes the last
+     * watched channel. Elsewhere it is the TV's own app (see {@link #tvAppPackage}).
      */
     static boolean liveTvAvailable(Context c) {
+        if (!Platform.isFireTv(c)) return tvAppPackage(c) != null;
         try {
             Intent probe = new Intent();
             probe.setComponent(new ComponentName(LIVETV_PKG, LIVETV_SVC));
-            if (c.getPackageManager().resolveService(probe, 0) == null) return false;
+            return c.getPackageManager().resolveService(probe, 0) != null && hasHardwareTuner(c);
+        } catch (Throwable t) { }
+        return false;
+    }
+
+    /**
+     * Android TV: the app that shows the built-in tuner's channels, or null without a tuner.
+     * First whatever answers "show the channels", then the usual names (TCL's and Google's).
+     */
+    static String tvAppPackage(Context c) {
+        if (Platform.isFireTv(c) || !hasHardwareTuner(c)) return null;
+        PackageManager pm = c.getPackageManager();
+        try {
+            for (ResolveInfo ri : pm.queryIntentActivities(
+                    new Intent(Intent.ACTION_VIEW, TvContract.Channels.CONTENT_URI), 0)) {
+                if (ri.activityInfo != null
+                        && pm.getLeanbackLaunchIntentForPackage(ri.activityInfo.packageName) != null) {
+                    return ri.activityInfo.packageName;
+                }
+            }
+        } catch (Throwable t) { }
+        String[] known = { "com.tcl.tv", "com.android.tv", "com.google.android.tv" };
+        for (int i = 0; i < known.length; i++) {
+            if (pm.getLeanbackLaunchIntentForPackage(known[i]) != null) return known[i];
+        }
+        return null;
+    }
+
+    private static boolean hasHardwareTuner(Context c) {
+        try {
             TvInputManager tim = (TvInputManager) c.getSystemService(Context.TV_INPUT_SERVICE);
             List<TvInputInfo> list = (tim == null) ? null : tim.getTvInputList();
             if (list == null) return false;

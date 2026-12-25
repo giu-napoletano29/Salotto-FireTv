@@ -3,6 +3,15 @@
 This fork keeps the original's version numbers and adds a fourth digit or a new minor. The
 original's history (up to 1.6.14) is in the git log below the fork's first commit.
 
+## 1.8.6-beta3
+
+The tuner and the Input button on Android TV. Not yet tried on the TV.
+
+- Android TV with a tuner: a Live TV tile opens the TV's own TV app (in place of that app's
+  tile), and Content and order offers *Live TV first*.
+- Android TV: the remote's Input button opens the inputs from the home screen, when the TV
+  itself does not act on it.
+
 ## 1.8.6-beta2
 
 Fixes from the first try on an Android TV 11 set.

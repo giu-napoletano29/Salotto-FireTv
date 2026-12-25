@@ -289,6 +289,12 @@ public class HomeGrid implements SettingsPanel.Host {
                     }
                     return true;
                 }
+                // Android TV: the remote's Input button, when no menu of the TV's took it and it
+                // reaches the home screen, opens the inputs.
+                if (e.getKeyCode() == KEYCODE_TV_INPUT && !Platform.isFireTv(ctx)) {
+                    if (e.getAction() == android.view.KeyEvent.ACTION_UP && panels.isEmpty()) openInputs();
+                    return true;
+                }
                 // Menu hides the focused tile, matching the stock Fire TV launcher's
                 // convention (long-press also works).
                 if (e.getKeyCode() == android.view.KeyEvent.KEYCODE_MENU && panels.isEmpty()) {
@@ -2807,6 +2813,16 @@ public class HomeGrid implements SettingsPanel.Host {
         }
         if (it.type == AppModel.TYPE_LIVETV) {
             logOpen(it.label);
+            if (!Platform.isFireTv(ctx)) {
+                try {
+                    Intent i = ctx.getPackageManager()
+                            .getLeanbackLaunchIntentForPackage(AppModel.tvAppPackage(ctx));
+                    ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                } catch (Throwable t) {
+                    Toast.makeText(ctx, R.string.home_livetv_failed, Toast.LENGTH_SHORT).show();
+                }
+                return;
+            }
             try {
                 Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse("livetv://showLiveTVButtonContent/"));
                 i.setComponent(new ComponentName(AppModel.LIVETV_PKG, AppModel.LIVETV_SVC));
