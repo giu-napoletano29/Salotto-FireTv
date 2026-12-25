@@ -3,6 +3,14 @@
 This fork keeps the original's version numbers and adds a fourth digit or a new minor. The
 original's history (up to 1.6.14) is in the git log below the fork's first commit.
 
+## 1.8.6-beta7
+
+Channel buttons on Android TV. Not yet tried on the TV.
+
+- Android TV (TCL): CH+ and CH- change channel in the TV's own app instead of switching
+  source. Needs `adb shell pm grant com.homestead.launcher android.permission.READ_TV_LISTINGS`.
+- Android TV: watching the log for Home presses takes much less CPU.
+
 ## 1.8.6-beta6
 
 Remote buttons on Android TV. Not yet tried with the TV's remote.

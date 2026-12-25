@@ -568,6 +568,7 @@ public class HomeRedirectService extends AccessibilityService {
         try { unregisterReceiver(pkgs); } catch (Throwable t) { }
         try { if (tvInputs != null) tvInputs.unregisterCallback(inputWatch); } catch (Throwable t) { }
         handler.removeCallbacks(pkgReload);
+        ChannelKeys.onFront(this, false);
         if (watcherBound) {
             try { unbindService(watcherConn); } catch (Throwable t) { }
             watcherBound = false;
@@ -810,14 +811,16 @@ public class HomeRedirectService extends AccessibilityService {
     /**
      * On Android TV the remote is the TV's own, so there is no HDMI-CEC line in the log to
      * read: the buttons are taken from the system as they are pressed. Asked for only while a
-     * button has a job or one is being learnt, so that otherwise no key passes through here.
+     * button has a job, one is being learnt or TCL's TV app is in front (ChannelKeys), so that
+     * otherwise no key passes through here.
      */
     static void updateKeyFilter() {
         HomeRedirectService s = instance;
         if (s == null || Platform.isFireTv(s)) return;
         AccessibilityServiceInfo info = s.getServiceInfo();
         if (info == null) return;
-        boolean want = KeyBindings.learner() != null || KeyBindings.anyBound(s);
+        boolean want = KeyBindings.learner() != null || KeyBindings.anyBound(s)
+                || ChannelKeys.wanted();
         int flags = want ? info.flags | AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS
                 : info.flags & ~AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS;
         if (flags == info.flags) return;
@@ -838,7 +841,8 @@ public class HomeRedirectService extends AccessibilityService {
             return true;
         }
         String action = KeyBindings.actionFor(this, code);
-        if (KeyBindings.OFF.equals(action)) return false;
+        // CH+ and CH- with no job of their own step through the channels in TCL's TV app.
+        if (KeyBindings.OFF.equals(action)) return ChannelKeys.onKey(this, e, attached != null);
         if (first) {
             Log.i(TAG, "remote button " + KeyBindings.nameOf(this, code) + " -> " + action);
             KeyBindings.run(this, this, action);
@@ -862,6 +866,7 @@ public class HomeRedirectService extends AccessibilityService {
             if (c == null || !c.toString().endsWith("Activity")) return;
         }
         lastForeground = p.toString();
+        if (!Platform.isFireTv(this)) trackTvApp(p, e.getClassName());
 
         if (isSettingsWindow(p, e.getClassName())) {
             enterSettings("Amazon settings in front");
@@ -901,6 +906,25 @@ public class HomeRedirectService extends AccessibilityService {
 
         Log.i(TAG, "dispatchLag=" + (SystemClock.uptimeMillis() - e.getEventTime()) + "ms");
         attach();
+    }
+
+    /**
+     * Whether TCL's TV app is in front. Only another app's screen counts as leaving it: a volume
+     * bar, a banner or a toast from elsewhere is a window too, but not an activity.
+     */
+    private void trackTvApp(CharSequence pkg, CharSequence cls) {
+        if (ChannelKeys.TV_APP.contentEquals(pkg)) {
+            ChannelKeys.onFront(this, true);
+            return;
+        }
+        if (cls == null) return;
+        try {
+            getPackageManager().getActivityInfo(
+                    new ComponentName(pkg.toString(), cls.toString()), 0);
+        } catch (Throwable t) {
+            return;
+        }
+        ChannelKeys.onFront(this, false);
     }
 
     @Override

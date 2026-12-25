@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.homestead.launcher"
-    android:versionCode="7831" android:versionName="1.8.6-beta6">
+    android:versionCode="7832" android:versionName="1.8.6-beta7">
 
   <!-- Optional: last-used times for app sorting, when granted. -->
   <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS"/>
@@ -21,6 +21,8 @@
   <!-- Development permission, granted via `pm grant`; lets Home work while Amazon's home
        screen is already showing (HomeKeyWatcher). Without it that press does nothing. -->
   <uses-permission android:name="android.permission.READ_LOGS"/>
+  <!-- Android TV: the tuner's channel numbers, for CH+ and CH- in TCL's TV app (ChannelKeys). -->
+  <uses-permission android:name="android.permission.READ_TV_LISTINGS"/>
   <!-- Self-update fallback: hands the APK to the system installer when `pm install`
        through the local tunnel is not available. -->
   <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>

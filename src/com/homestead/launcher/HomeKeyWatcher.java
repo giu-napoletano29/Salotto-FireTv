@@ -103,11 +103,15 @@ public class HomeKeyWatcher extends Service {
                 // -T 1 follows from the newest line, so there is no backlog to skip.
                 // Android 9 (Fire OS 7) logs activity starts as ActivityManager; Android 10
                 // and later (Fire OS 8) as ActivityTaskManager.
-                // A filter on the text, not on tags: Amazon's CEC tag has a colon in it, which
-                // logcat does not accept in a tag filter. Only these two kinds of line pass.
-                proc = new ProcessBuilder("logcat", "-b", "system", "-b", "main", "-v", "epoch",
-                        "-T", "1", "-e", "START u0 .|Opcode: 0x44; Params")
-                        .redirectErrorStream(true).start();
+                // Fire TV filters on the text, not on tags: Amazon's CEC tag has a colon in it,
+                // which logcat does not accept in a tag filter. That matches every line of both
+                // buffers and is costly; elsewhere there is no CEC line, so tags will do.
+                String[] cmd = Platform.isFireTv(this)
+                        ? new String[]{ "logcat", "-b", "system", "-b", "main", "-v", "epoch",
+                                "-T", "1", "-e", "START u0 .|Opcode: 0x44; Params" }
+                        : new String[]{ "logcat", "-b", "system", "-v", "epoch", "-T", "1",
+                                "-s", "ActivityTaskManager:I", "ActivityManager:I" };
+                proc = new ProcessBuilder(cmd).redirectErrorStream(true).start();
                 BufferedReader r = new BufferedReader(
                         new InputStreamReader(proc.getInputStream()));
                 Log.i(TAG, "watching for Home presses");
