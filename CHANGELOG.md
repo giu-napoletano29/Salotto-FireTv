@@ -3,6 +3,15 @@
 This fork keeps the original's version numbers and adds a fourth digit or a new minor. The
 original's history (up to 1.6.14) is in the git log below the fork's first commit.
 
+## 1.8.6-beta4
+
+Tiles and the Input button on Android TV. Not yet tried on the TV.
+
+- Android TV: with the TV's own inputs menu on the Input button, Salotto's list no longer
+  opens on top of it; a TV without one still gets Salotto's list.
+- Android TV: the TV's own TV app keeps its tile next to *Live TV*, and Canali TV keeps its
+  tile too when the TV has a tuner.
+
 ## 1.8.6-beta3
 
 The tuner and the Input button on Android TV. Not yet tried on the TV.

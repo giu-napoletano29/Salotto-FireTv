@@ -281,8 +281,6 @@ public final class AppModel {
         // FireTV Player only stays off while Prime Video itself has a tile; a TV without the
         // Prime Video app keeps it, in case it is the Prime Video app there.
         boolean hidePlayer = launchable(pm, PRIME_VIDEO_PKG);
-        // On Android TV the TV's own app is the "Live TV" tile: no second tile for it.
-        String tvPkg = tvAppPackage(c);
 
         // LEANBACK first so a package that declares both is classified as a TV app.
         String[] cats = { Intent.CATEGORY_LEANBACK_LAUNCHER, Intent.CATEGORY_LAUNCHER };
@@ -300,7 +298,6 @@ public final class AppModel {
                 // stands the redirect down; listing it directly would just bounce back.
                 if (AMAZON_LAUNCHER.equals(ai.packageName)) continue;
                 if (hidePlayer && FIRETV_PLAYER_PKG.equals(ai.packageName)) continue;
-                if (ai.packageName.equals(tvPkg)) continue;
                 if (!seen.add(ai.packageName)) continue;
 
                 Item a = new Item();
@@ -560,8 +557,8 @@ public final class AppModel {
     }
 
     private static void loadInputs(Context c) {
-        // The tuner comes first, and then Canali TV has no tile of its own: a remote button
-        // bound to it still opens the page.
+        // The tuner comes first, and on Fire TV Canali TV then has no tile of its own: a remote
+        // button bound to it still opens the page. On Android TV both are shown.
         boolean tuner = liveTvAvailable(c);
         if (tuner) {
             Item tv = new Item();
@@ -570,7 +567,7 @@ public final class AppModel {
             tv.glyph = R.drawable.ic_in_antenna;
             ITEMS.add(tv);
         }
-        if (!tuner && ChannelsPanel.any(c)) {
+        if ((!tuner || !Platform.isFireTv(c)) && ChannelsPanel.any(c)) {
             Item ch = new Item();
             ch.type = TYPE_CHANNELS;
             ch.label = c.getString(R.string.home_channels);

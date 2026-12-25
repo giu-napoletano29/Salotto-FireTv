@@ -258,6 +258,7 @@ public class HomeGrid implements SettingsPanel.Host {
                     forceRepaint();   // back from standby or another app: see forceRepaint()
                 } else {
                     cancelIdle();
+                    inputsMenuCame();
                 }
             }
             @Override public boolean dispatchKeyEvent(android.view.KeyEvent e) {
@@ -289,10 +290,13 @@ public class HomeGrid implements SettingsPanel.Host {
                     }
                     return true;
                 }
-                // Android TV: the remote's Input button, when no menu of the TV's took it and it
-                // reaches the home screen, opens the inputs.
+                // Android TV: the remote's Input button. A TV with its own menu for it shows
+                // that one; ours opens only if nothing has come in front after a moment.
                 if (e.getKeyCode() == KEYCODE_TV_INPUT && !Platform.isFireTv(ctx)) {
-                    if (e.getAction() == android.view.KeyEvent.ACTION_UP && panels.isEmpty()) openInputs();
+                    if (e.getAction() == android.view.KeyEvent.ACTION_UP) {
+                        removeCallbacks(ownInputs);
+                        postDelayed(ownInputs, INPUT_WAIT_MS);
+                    }
                     return true;
                 }
                 // Menu hides the focused tile, matching the stock Fire TV launcher's
@@ -922,6 +926,33 @@ public class HomeGrid implements SettingsPanel.Host {
 
     /** Key code of the remote's INPUT button (KeyEvent.KEYCODE_TV_INPUT). */
     private static final int KEYCODE_TV_INPUT = 178;
+    /** How long the TV's own inputs menu gets to appear before ours opens. */
+    private static final long INPUT_WAIT_MS = 900L;
+    /** A menu of the TV's arriving this long after ours opened is still the same press. */
+    private static final long INPUT_LATE_MS = 4000L;
+    /** Our list, when the Input button opened it, and when. */
+    private View keyInputsPanel;
+    private long keyInputsAt;
+
+    private final Runnable ownInputs = new Runnable() {
+        public void run() {
+            if (!root.hasWindowFocus() || !panels.isEmpty()) return;
+            openInputs();
+            keyInputsPanel = panels.isEmpty() ? null : panels.get(panels.size() - 1);
+            keyInputsAt = android.os.SystemClock.uptimeMillis();
+        }
+    };
+
+    /** Something took the screen after an Input press: the TV's own menu, so ours gives way. */
+    private void inputsMenuCame() {
+        if (root == null) return;
+        root.removeCallbacks(ownInputs);
+        if (keyInputsPanel != null && !panels.isEmpty() && panels.get(panels.size() - 1) == keyInputsPanel
+                && android.os.SystemClock.uptimeMillis() - keyInputsAt < INPUT_LATE_MS) {
+            closePanel();
+        }
+        keyInputsPanel = null;
+    }
     /** Fire TV's own quick-settings app, which draws the TV's input list when INPUT is pressed. */
     private static final String QUICK_SETTINGS_PKG = "com.amazon.tv.quicksettings.ui";
 
