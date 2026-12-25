@@ -333,6 +333,17 @@ final class Debloat {
             "com.amazon.tv.devicecontrolsettings",
             "com.amazon.imp",
             "com.amazon.dcp",
+            // Android TV and Google TV, where "Browse every system app" is all there is.
+            "com.google.android.gms",
+            "com.google.android.gsf",
+            "com.android.vending",
+            "com.android.tv.settings",
+            "com.android.permissioncontroller",
+            "com.google.android.permissioncontroller",
+            "com.google.android.packageinstaller",
+            "com.google.android.tv.remote.service",
+            "com.google.android.apps.tv.launcherx",
+            "com.google.android.tvlauncher",
     };
 
     /** Substrings that identify subsystems the TV cannot lose. Deliberately narrow. */

@@ -710,7 +710,7 @@ public class HomeGrid implements SettingsPanel.Host {
                         public void run() {
                             logOpen(s[SystemSettingsPanel.TITLE] + " (rail)");
                             SetupPanel.start(ctx, SystemSettingsPanel.intentFor(
-                                    s[SystemSettingsPanel.ACTION]));
+                                    ctx, s[SystemSettingsPanel.ACTION]));
                         }
                     });
         }
@@ -992,7 +992,12 @@ public class HomeGrid implements SettingsPanel.Host {
 
     /** The Amazon Appstore - where new apps come from; managing installed ones is in System settings. */
     private void openAppstore() {
-        android.content.Intent i = ctx.getPackageManager().getLaunchIntentForPackage("com.amazon.venezia");
+        // Amazon's Appstore, else the Play Store (a TV app, often only in the leanback
+        // launcher).
+        android.content.pm.PackageManager pm = ctx.getPackageManager();
+        android.content.Intent i = pm.getLaunchIntentForPackage("com.amazon.venezia");
+        if (i == null) i = pm.getLeanbackLaunchIntentForPackage("com.android.vending");
+        if (i == null) i = pm.getLaunchIntentForPackage("com.android.vending");
         if (i != null) SetupPanel.start(ctx, i);
     }
 

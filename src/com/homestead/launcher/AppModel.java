@@ -435,9 +435,9 @@ public final class AppModel {
         return false;
     }
 
-    /** False only when Amazon's launcher is present and switched off; unknown counts as on. */
+    /** True only when Amazon's launcher is here and switched on: an Android TV has none. */
     static boolean amazonLauncherOn(Context c) {
-        return Debloat.stateOf(c, AMAZON_LAUNCHER) != Debloat.DISABLED;
+        return Debloat.stateOf(c, AMAZON_LAUNCHER) == Debloat.ENABLED;
     }
 
     /** Launchable activities and HDMI inputs, as a string to compare between loads. */

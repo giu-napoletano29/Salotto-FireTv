@@ -3,6 +3,17 @@
 This fork keeps the original's version numbers and adds a fourth digit or a new minor. The
 original's history (up to 1.6.14) is in the git log below the fork's first commit.
 
+## 1.8.6-beta1
+
+Test version for Android TV and Google TV. Not yet tried on such a TV, nor again on Fire TV.
+
+- The same APK adapts to the TV: where Amazon's launcher is not there, no Amazon tiles or
+  menus are shown, the App button opens the Play Store, System settings uses Android's own
+  screens, TV Health keeps the checks that apply, Debloat says its list is for Fire TV and
+  the setup texts name Android's menus.
+- The Home button, the Canali TV apps and a Debloat list for Google TV are still to be done.
+- Installed by hand only: Fire TVs are not offered this version by the update check.
+
 ## 1.8.5
 
 A home screen closer to Tizen's.

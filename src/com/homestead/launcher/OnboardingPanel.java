@@ -202,7 +202,7 @@ public final class OnboardingPanel {
         content.addView(brand, wrap());
 
         content.addView(margin(title(c.getString(R.string.ob_tagline)), dp(26), dp(10)));
-        content.addView(body(c.getString(R.string.ob_intro)));
+        content.addView(body(c.getString(Platform.isFireTv(c) ? R.string.ob_intro : R.string.ob_intro_atv)));
         content.addView(margin(note(c.getString(R.string.ob_fork)), dp(10), 0));
 
         View start = button(c.getString(R.string.ob_start), true, new Runnable() { public void run() { next(); } });
@@ -218,10 +218,10 @@ public final class OnboardingPanel {
         content.addView(body(c.getString(R.string.ob_what_help)));
 
         content.addView(featureCard("⌂", c.getString(R.string.ob_replace),
-                c.getString(R.string.ob_replace_help), null,
+                c.getString(Platform.isFireTv(c) ? R.string.ob_replace_help : R.string.ob_replace_help_atv), null,
                 CARD_HOME));
         content.addView(featureCard("✦", c.getString(R.string.ob_clean),
-                c.getString(R.string.ob_clean_help), c.getString(R.string.ob_advanced),
+                c.getString(Platform.isFireTv(c) ? R.string.ob_clean_help : R.string.ob_clean_help_atv), c.getString(R.string.ob_advanced),
                 CARD_CLEAN));
 
         View cont = button(c.getString(R.string.ob_continue), true, new Runnable() { public void run() { next(); } });
@@ -236,15 +236,15 @@ public final class OnboardingPanel {
         content.addView(margin(title(c.getString(R.string.ob_home_title)), dp(6), dp(6)));
         content.addView(body(c.getString(R.string.ob_home_help)));
 
-        content.addView(miniStep("1", c.getString(R.string.ob_step1)));
+        content.addView(miniStep("1", c.getString(Platform.isFireTv(c) ? R.string.ob_step1 : R.string.ob_step1_atv)));
         content.addView(miniStep("2", c.getString(R.string.ob_step2)));
 
         chip = pill();
         content.addView(wrapMargin(chip, dp(14), dp(4)));
-        content.addView(note(c.getString(R.string.ob_vpn_note)));
+        content.addView(note(c.getString(Platform.isFireTv(c) ? R.string.ob_vpn_note : R.string.ob_vpn_note_atv)));
         updateChip();
 
-        View open = button(c.getString(R.string.ob_open_myfire), !adbDebuggingOn(), new Runnable() {
+        View open = button(c.getString(Platform.isFireTv(c) ? R.string.ob_open_myfire : R.string.ob_open_dev), !adbDebuggingOn(), new Runnable() {
             public void run() { SetupPanel.openDeviceSettings(c); }
         });
         View setup = button(c.getString(R.string.ob_set_up), adbDebuggingOn(), new Runnable() {
@@ -293,7 +293,7 @@ public final class OnboardingPanel {
     private void buildAdb() {
         content.addView(tag(c.getString(R.string.ob_step, stepNo(), stepTotal())));
         content.addView(margin(title(c.getString(R.string.ob_clean_title)), dp(6), dp(6)));
-        content.addView(body(c.getString(R.string.ob_clean_intro)));
+        content.addView(body(c.getString(Platform.isFireTv(c) ? R.string.ob_clean_intro : R.string.ob_clean_intro_atv)));
         content.addView(miniStep("!", c.getString(R.string.ob_clean_prompts)));
 
         chip = pill();

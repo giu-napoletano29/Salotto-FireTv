@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- I testi per Android TV e Google TV, dove quelli per Fire TV citerebbero menu che non esistono (vedi Platform). -->
+<resources>
+  <string name="sys_device_atv">Informazioni sulla TV</string>
+  <string name="sys_android_settings">Tutte le impostazioni</string>
+  <string name="sys_android_settings_help">Il menu delle impostazioni della TV.</string>
+  <string name="st_system_help_atv">Le schermate di impostazioni della TV (rete, Bluetooth, applicazioni e altro), aperte direttamente; la pagina Schermo e audio di Salotto; i tasti del telecomando della TV; e le impostazioni rapide nella barra laterale.</string>
+  <string name="su_open_dev">Apri Opzioni sviluppatore (qui c\'è il debug ADB)</string>
+  <string name="su_forget_help_atv">Eliminando la nostra chiave, l\'app non usa più il collegamento. La TV conserva la sua copia finché non usi \"Revoca autorizzazioni debug USB\" in Opzioni sviluppatore.</string>
+  <string name="su_key_deleted_atv">chiave eliminata: revocala sulla TV in Opzioni sviluppatore</string>
+  <string name="ob_step1_atv">Attiva il debug: Impostazioni, Sistema, Opzioni sviluppatore, Debug USB</string>
+  <string name="ob_vpn_note_atv">L\'avviso VPN di Android dice che l\'app potrebbe monitorare il traffico di rete; quello di Salotto trasporta solo la connessione di debug della TV, e nulla esce dalla TV. In ogni richiesta, premi Giù per raggiungere OK. Non trovi Opzioni sviluppatore? Apri Impostazioni, Sistema, Informazioni, e premi Seleziona su \"Build del sistema operativo Android TV\" sette volte. Per farlo più tardi, premi Continua.</string>
+  <string name="ob_open_dev">Apri Opzioni sviluppatore</string>
+  <string name="cmd_connect_note_atv">Attiva Impostazioni, Sistema, Opzioni sviluppatore, Debug USB. Poi da un computer con gli Android platform-tools:\n\nadb connect %1$s\n\nLa TV chiederà di consentire il collegamento.</string>
+  <string name="db_not_fire">L\'elenco di questa pagina è fatto di pacchetti di Fire OS, quindi per questa TV non contiene nulla. Qui sotto si vedono comunque tutte le app e i pacchetti di sistema; quali si possono disattivare senza danni dipende dalla TV.</string>
+  <string name="ob_intro_atv">Niente banner pubblicitari, niente trailer in riproduzione automatica, niente righe sponsorizzate: solo le tue app e i tuoi ingressi.</string>
+  <string name="ob_replace_help_atv">Il tasto Home apre questo launcher invece di quello della TV.</string>
+  <string name="ob_clean_help_atv">Disattiva le animazioni.</string>
+  <string name="ob_clean_intro_atv">Per cambiare le impostazioni della TV, l\'app ha bisogno dell\'accesso che un computer ha tramite ADB: perciò crea una connessione privata con il servizio della TV. Nessun computer, nessun account, e nulla esce mai dalla TV.</string>
+</resources>

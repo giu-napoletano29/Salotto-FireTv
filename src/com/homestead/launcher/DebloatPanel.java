@@ -54,6 +54,21 @@ public final class DebloatPanel {
 
         p.addSectionHelp(c.getString(R.string.db_help));
 
+        // The list below is Fire OS's own packages: on another TV there is nothing in it to
+        // switch off, only the browser of everything that is installed.
+        if (!Platform.isFireTv(c)) {
+            link.setValue(AdbBridge.statusLabel(c));
+            link.setValueColor(AdbBridge.isReady(c) ? OK : WARN);
+            p.addNote(c.getString(R.string.db_not_fire));
+            p.addRow(c.getString(R.string.db_browse), "", new Runnable() {
+                public void run() { host.showPanel(buildBrowser(c, host)); }
+            }).opens();
+            p.addRow(c.getString(R.string.home_back), "", new Runnable() {
+                public void run() { host.closePanel(); }
+            });
+            return p.root;
+        }
+
         // The list was checked on one model; say how much of it applies to this TV.
         int absent = 0;
         for (int i = 0; i < Debloat.CATALOGUE.length; i++) {

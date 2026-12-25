@@ -55,6 +55,17 @@ public final class SystemSettingsPanel {
             { "device", "My Fire TV", A + "DEVICE" },
     };
 
+    /** The same ids on Android TV and Google TV, as Android's own standard actions. */
+    private static final String[][] ANDROID_SCREENS = {
+            { "network", "Network", "android.settings.WIFI_SETTINGS" },
+            { "display", "Display & sounds", "android.settings.DISPLAY_SETTINGS" },
+            { "controllers", "Controllers & Bluetooth", "android.settings.BLUETOOTH_SETTINGS" },
+            { "accessibility", "Accessibility", "android.settings.ACCESSIBILITY_SETTINGS" },
+            { "applications", "Applications", "android.settings.APPLICATION_SETTINGS" },
+            { "language", "Language", "android.settings.LOCALE_SETTINGS" },
+            { "device", "About this TV", "android.settings.DEVICE_INFO_SETTINGS" },
+    };
+
     private SystemSettingsPanel() { }
 
     /**
@@ -72,7 +83,9 @@ public final class SystemSettingsPanel {
         if ("preferences".equals(id)) return c.getString(R.string.sys_preferences);
         if ("data".equals(id)) return c.getString(R.string.sys_data);
         if ("account".equals(id)) return c.getString(R.string.sys_account);
-        if ("device".equals(id)) return c.getString(R.string.sys_device);
+        if ("device".equals(id)) {
+            return c.getString(Platform.isFireTv(c) ? R.string.sys_device : R.string.sys_device_atv);
+        }
         return id;
     }
 
@@ -100,9 +113,9 @@ public final class SystemSettingsPanel {
         return "";
     }
 
-    static Intent intentFor(String action) {
+    static Intent intentFor(Context c, String action) {
         Intent i = new Intent(action);
-        i.setPackage(SETTINGS_PKG);
+        if (Platform.isFireTv(c)) i.setPackage(SETTINGS_PKG);
         return i;
     }
 
@@ -113,15 +126,16 @@ public final class SystemSettingsPanel {
      */
     static List<String[]> available(Context c, List<String> locked) {
         List<String[]> out = new ArrayList<String[]>();
-        for (int i = 0; i < SCREENS.length; i++) {
-            ResolveInfo ri = c.getPackageManager().resolveActivity(intentFor(SCREENS[i][ACTION]), 0);
+        String[][] screens = Platform.isFireTv(c) ? SCREENS : ANDROID_SCREENS;
+        for (int i = 0; i < screens.length; i++) {
+            ResolveInfo ri = c.getPackageManager().resolveActivity(intentFor(c, screens[i][ACTION]), 0);
             if (ri == null || ri.activityInfo == null) continue;
             String need = ri.activityInfo.permission;
             if (need != null && c.checkSelfPermission(need) != PackageManager.PERMISSION_GRANTED) {
-                if (locked != null) locked.add(title(c, SCREENS[i][ID]));
+                if (locked != null) locked.add(title(c, screens[i][ID]));
                 continue;
             }
-            out.add(SCREENS[i]);
+            out.add(screens[i]);
         }
         return out;
     }
@@ -135,7 +149,7 @@ public final class SystemSettingsPanel {
 
         p.addHeader(c.getString(R.string.sys_header_open));
         for (int i = 0; i < open.size(); i++) {
-            final Intent intent = intentFor(open.get(i)[ACTION]);
+            final Intent intent = intentFor(c, open.get(i)[ACTION]);
             p.addRow(title(c, open.get(i)[ID]), "", new Runnable() {
                 public void run() { SetupPanel.start(c, intent); }
             }).opens().setHelp(help(c, open.get(i)[ID]));
@@ -165,14 +179,20 @@ public final class SystemSettingsPanel {
             public void run() { host.showPanel(KeyBindings.build(c, host)); }
         }).opens().setHelp(c.getString(R.string.sys_tv_remote_help));
 
-        final Panel.Row all = p.addRow(c.getString(R.string.home_amazon_settings),
-                AppModel.amazonLauncherOn(c) ? "" : c.getString(R.string.sys_needs_launcher), null).opens();
-        all.cell.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) { openAll(c, host); }
-        });
-        all.setHelp((locked.isEmpty() ? c.getString(R.string.sys_all_help)
-                : c.getString(R.string.sys_all_help_incl, join(locked)))
-                + (AppModel.amazonLauncherOn(c) ? "" : c.getString(R.string.sys_all_help_off)));
+        if (Platform.isFireTv(c)) {
+            final Panel.Row all = p.addRow(c.getString(R.string.home_amazon_settings),
+                    AppModel.amazonLauncherOn(c) ? "" : c.getString(R.string.sys_needs_launcher), null).opens();
+            all.cell.setOnClickListener(new View.OnClickListener() {
+                public void onClick(View v) { openAll(c, host); }
+            });
+            all.setHelp((locked.isEmpty() ? c.getString(R.string.sys_all_help)
+                    : c.getString(R.string.sys_all_help_incl, join(locked)))
+                    + (AppModel.amazonLauncherOn(c) ? "" : c.getString(R.string.sys_all_help_off)));
+        } else {
+            p.addRow(c.getString(R.string.sys_android_settings), "", new Runnable() {
+                public void run() { SetupPanel.openTvSettings(c); }
+            }).opens().setHelp(c.getString(R.string.sys_android_settings_help));
+        }
 
         p.addHeader(c.getString(R.string.sys_header_topbar));
         final Panel.Row place = p.addRow(c.getString(R.string.sys_quick_settings),
@@ -202,13 +222,15 @@ public final class SystemSettingsPanel {
         });
         phone.setHelp(c.getString(R.string.sys_rail_phone_help));
 
-        p.addHeader(c.getString(R.string.sys_header_launcher));
-        if (AppModel.amazonLauncherOn(c)) {
-            p.addRow(c.getString(R.string.sys_header_launcher), c.getString(R.string.ui_on), null)
-                    .setHelp(c.getString(R.string.sys_launcher_on_help));
-        } else {
-            p.addRow(c.getString(R.string.sys_header_launcher), c.getString(R.string.ui_off), null)
-                    .setHelp(c.getString(R.string.sys_launcher_off_help));
+        if (Platform.isFireTv(c)) {
+            p.addHeader(c.getString(R.string.sys_header_launcher));
+            if (AppModel.amazonLauncherOn(c)) {
+                p.addRow(c.getString(R.string.sys_header_launcher), c.getString(R.string.ui_on), null)
+                        .setHelp(c.getString(R.string.sys_launcher_on_help));
+            } else {
+                p.addRow(c.getString(R.string.sys_header_launcher), c.getString(R.string.ui_off), null)
+                        .setHelp(c.getString(R.string.sys_launcher_off_help));
+            }
         }
         p.addRow(c.getString(R.string.home_back), "", new Runnable() {
             public void run() { host.closePanel(); }

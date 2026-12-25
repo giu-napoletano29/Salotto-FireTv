@@ -99,23 +99,27 @@ public final class HealthPanel {
         checks.add(Check.global("transition_animation_scale", "0", c.getString(R.string.hp_c_transition)));
         // Below 1, the Amazon home menu's Settings and Inputs do nothing on Fire OS 8.
         checks.add(Check.global("animator_duration_scale", "1", c.getString(R.string.hp_c_animator)));
-        checks.add(Check.global("com.amazon.tv.settings.featured_item_video_enabled", "0",
-                c.getString(R.string.hp_c_video)));
-        checks.add(Check.secure("amz_limit_ad_tracking", "1", c.getString(R.string.hp_c_limit_ads)));
-        checks.add(Check.secure("USAGE_METRICS_UPLOAD_ENABLED", "0", c.getString(R.string.hp_c_metrics)));
-        // The switches under Settings > Preferences > Privacy Settings, as Fire OS stores them.
-        checks.add(Check.secure("settingsApp:deviceUsageData:value", "0", c.getString(R.string.hp_c_device_usage)));
-        checks.add(Check.secure("settingsApp:appUsageData:value", "0", c.getString(R.string.hp_c_app_usage)));
-        checks.add(Check.secure("advertisingIdApp:interestBasedAds:value", "0", c.getString(R.string.hp_c_interest)));
-        checks.add(Check.secure("usage_metrics_marketing_enabled", "0", c.getString(R.string.hp_c_marketing)));
-        checks.add(Check.secure("pact_usage_collection_enabled", "0", c.getString(R.string.hp_c_pact)));
-        checks.add(Check.secure("limit_ad_tracking", "1", c.getString(R.string.hp_c_limit_platform)));
-        checks.add(Check.secure("non_amz_limit_ad_tracking", "1", c.getString(R.string.hp_c_limit_3rd)));
+        // The rest up to the screensaver are keys only Fire OS reads.
+        final boolean fire = Platform.isFireTv(c);
+        if (fire) {
+            checks.add(Check.global("com.amazon.tv.settings.featured_item_video_enabled", "0",
+                    c.getString(R.string.hp_c_video)));
+            checks.add(Check.secure("amz_limit_ad_tracking", "1", c.getString(R.string.hp_c_limit_ads)));
+            checks.add(Check.secure("USAGE_METRICS_UPLOAD_ENABLED", "0", c.getString(R.string.hp_c_metrics)));
+            // The switches under Settings > Preferences > Privacy Settings, as Fire OS stores them.
+            checks.add(Check.secure("settingsApp:deviceUsageData:value", "0", c.getString(R.string.hp_c_device_usage)));
+            checks.add(Check.secure("settingsApp:appUsageData:value", "0", c.getString(R.string.hp_c_app_usage)));
+            checks.add(Check.secure("advertisingIdApp:interestBasedAds:value", "0", c.getString(R.string.hp_c_interest)));
+            checks.add(Check.secure("usage_metrics_marketing_enabled", "0", c.getString(R.string.hp_c_marketing)));
+            checks.add(Check.secure("pact_usage_collection_enabled", "0", c.getString(R.string.hp_c_pact)));
+            checks.add(Check.secure("limit_ad_tracking", "1", c.getString(R.string.hp_c_limit_platform)));
+            checks.add(Check.secure("non_amz_limit_ad_tracking", "1", c.getString(R.string.hp_c_limit_3rd)));
+        }
         checks.add(Check.secure("screensaver_components", "com.android.dreams.basic/.Colors",
                 c.getString(R.string.ds_saver)));
 
         for (int i = 0; i < checks.size(); i++) {
-            if (i == 3) p.addHeader(c.getString(R.string.hp_ads_privacy));
+            if (i == 3 && fire) p.addHeader(c.getString(R.string.hp_ads_privacy));
             final Check ck = checks.get(i);
             final Panel.Row row = p.addRow(ck.label, "", null);
             settingRows.add(row);
@@ -164,26 +168,30 @@ public final class HealthPanel {
         // ---------------------------------------------------------- packages
         p.addHeader(c.getString(R.string.hp_packages));
 
-        // Every package still on falls into one reason, so the user can tell "done" from
-        // "not done yet". Only the last one is work left.
-        java.util.Set<String> refused = Prefs.refusedByFireOs(c);
-        int off = 0, fireOs = 0, locked = 0, choice = 0, stillOn = 0;
-        for (int i = 0; i < Debloat.CATALOGUE.length; i++) {
-            Debloat.Entry e = Debloat.CATALOGUE[i];
-            int st = Debloat.stateOf(c, e.pkg);
-            if (st == Debloat.DISABLED) off++;
-            else if (st != Debloat.ENABLED) continue;
-            else if (refused.contains(e.pkg)) fireOs++;
-            else if (Debloat.isProtected(c, e.pkg)) locked++;
-            else if (e.caution) choice++;
-            else stillOn++;
+        // The counts are over Debloat's list, which is Fire OS's own packages.
+        int stillOn = 0;
+        if (fire) {
+            // Every package still on falls into one reason, so the user can tell "done" from
+            // "not done yet". Only the last one is work left.
+            java.util.Set<String> refused = Prefs.refusedByFireOs(c);
+            int off = 0, fireOs = 0, locked = 0, choice = 0;
+            for (int i = 0; i < Debloat.CATALOGUE.length; i++) {
+                Debloat.Entry e = Debloat.CATALOGUE[i];
+                int st = Debloat.stateOf(c, e.pkg);
+                if (st == Debloat.DISABLED) off++;
+                else if (st != Debloat.ENABLED) continue;
+                else if (refused.contains(e.pkg)) fireOs++;
+                else if (Debloat.isProtected(c, e.pkg)) locked++;
+                else if (e.caution) choice++;
+                else stillOn++;
+            }
+            p.addRow(c.getString(R.string.hp_switched_off), String.valueOf(off), null).setValueColor(OK);
+            Panel.Row left = p.addRow(c.getString(R.string.hp_still_on), String.valueOf(stillOn), null);
+            left.setValueColor(stillOn == 0 ? OK : WARN);
+            p.addRow(c.getString(R.string.hp_protected), String.valueOf(fireOs), null);
+            p.addRow(c.getString(R.string.hp_kept_safety), String.valueOf(locked), null);
+            p.addRow(c.getString(R.string.hp_left_choice), String.valueOf(choice), null);
         }
-        p.addRow(c.getString(R.string.hp_switched_off), String.valueOf(off), null).setValueColor(OK);
-        Panel.Row left = p.addRow(c.getString(R.string.hp_still_on), String.valueOf(stillOn), null);
-        left.setValueColor(stillOn == 0 ? OK : WARN);
-        p.addRow(c.getString(R.string.hp_protected), String.valueOf(fireOs), null);
-        p.addRow(c.getString(R.string.hp_kept_safety), String.valueOf(locked), null);
-        p.addRow(c.getString(R.string.hp_left_choice), String.valueOf(choice), null);
 
         p.addRow(c.getString(R.string.hp_open_debloat), "", new Runnable() {
             public void run() { host.showPanel(DebloatPanel.build(c, host)); }
@@ -193,10 +201,12 @@ public final class HealthPanel {
             public void run() { host.showPanel(CommandsPanel.build(c, host)); }
         }).opens();
 
-        p.addSectionHelp((stillOn == 0
-                ? c.getString(R.string.hp_all_off)
-                : c.getString(R.string.hp_some_on, stillOn))
-                + c.getString(R.string.hp_telemetry_note));
+        if (fire) {
+            p.addSectionHelp((stillOn == 0
+                    ? c.getString(R.string.hp_all_off)
+                    : c.getString(R.string.hp_some_on, stillOn))
+                    + c.getString(R.string.hp_telemetry_note));
+        }
 
         // ---------------------------------------------------------- resources
         p.addHeader(c.getString(R.string.hp_resources));

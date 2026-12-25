@@ -90,7 +90,11 @@ jobs:
       - name: Publish
         if: steps.ver.outputs.new == 'true'
         run: |
-          gh release create "v${{ steps.ver.outputs.name }}" homestead.apk \
+          # A versionName with a dash (1.8.6-beta1) is a pre-release: the app's update check
+          # asks for the latest release, which leaves those out, so only who downloads it gets it.
+          EXTRA=""
+          case "${{ steps.ver.outputs.name }}" in *-*) EXTRA="--prerelease" ;; esac
+          gh release create "v${{ steps.ver.outputs.name }}" homestead.apk $EXTRA \
             --target "$GITHUB_SHA" \
             --title "Salotto ${{ steps.ver.outputs.name }}" \
             --notes-file notes.md

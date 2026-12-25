@@ -42,7 +42,7 @@ public final class CommandsPanel {
 
         p.addHeader(c.getString(R.string.cmd_connecting));
         p.addRow(c.getString(R.string.cmd_this_tv), ip == null ? c.getString(R.string.remote_no_network) : ip, null);
-        p.addNote(c.getString(R.string.cmd_connect_note,
+        p.addNote(c.getString(Platform.isFireTv(c) ? R.string.cmd_connect_note : R.string.cmd_connect_note_atv,
                 ip == null ? c.getString(R.string.cmd_this_tv_arg) : ip));
 
         // ------------------------------------------------------------------ what is missing

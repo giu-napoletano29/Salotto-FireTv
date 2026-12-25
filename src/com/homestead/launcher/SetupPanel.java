@@ -52,7 +52,7 @@ public final class SetupPanel {
 
         p.addSectionHelp(c.getString(R.string.su_let_help));
 
-        p.addRow(c.getString(R.string.su_open_myfire), "", new Runnable() {
+        p.addRow(c.getString(Platform.isFireTv(c) ? R.string.su_open_myfire : R.string.su_open_dev), "", new Runnable() {
             public void run() { openDeviceSettings(c); }
         }).opens();
 
@@ -62,7 +62,7 @@ public final class SetupPanel {
         final Panel.Row bootRow = p.addRow(c.getString(R.string.su_reapply),
                 Prefs.reapplyOnBoot(c) ? c.getString(R.string.su_on) : c.getString(R.string.su_off), null).asSwitch();
         final Panel.Row forgetRow = p.addRow(c.getString(R.string.su_forget), "", null);
-        forgetRow.setHelp(c.getString(R.string.su_forget_help));
+        forgetRow.setHelp(c.getString(Platform.isFireTv(c) ? R.string.su_forget_help : R.string.su_forget_help_atv));
         final Panel.Row tunnelRow = p.addRow(c.getString(R.string.su_tunnel), "", null);
         tunnelRow.setHelp(c.getString(R.string.su_tunnel_help));
         final Panel.Row logRow = p.addStatus(c.getString(R.string.db_last));
@@ -204,7 +204,7 @@ public final class SetupPanel {
             public void onClick(View v) {
                 AdbBridge.forgetKey();
                 Prefs.setAdbEnabled(c, false);
-                logRow.setValue(c.getString(R.string.su_key_deleted));
+                logRow.setValue(c.getString(Platform.isFireTv(c) ? R.string.su_key_deleted : R.string.su_key_deleted_atv));
                 refresh.run();
             }
         });

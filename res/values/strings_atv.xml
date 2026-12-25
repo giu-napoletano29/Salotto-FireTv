@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The wording for Android TV and Google TV, where the Fire TV text would name menus that are not there (see Platform). -->
+<resources>
+  <string name="sys_device_atv">About this TV</string>
+  <string name="sys_android_settings">All settings</string>
+  <string name="sys_android_settings_help">The TV\'s own settings menu.</string>
+  <string name="st_system_help_atv">The TV\'s own settings screens (network, Bluetooth, applications and more), each opened directly; Salotto\'s own Screen &amp; sound page; the TV remote\'s buttons; and the quick settings in the side bar.</string>
+  <string name="su_open_dev">Open Developer options (ADB debugging lives here)</string>
+  <string name="su_forget_help_atv">Deleting our key here stops this app using the link. The TV keeps its own copy until you use \"Revoke USB debugging authorisations\" under Developer options.</string>
+  <string name="su_key_deleted_atv">key deleted - revoke it on the TV under Developer options</string>
+  <string name="ob_step1_atv">Turn on debugging: Settings, System, Developer options, USB debugging</string>
+  <string name="ob_vpn_note_atv">Android\'s VPN notice says the app could monitor network traffic; Salotto\'s only carries the TV\'s own debugging connection, and nothing leaves the TV. In each prompt, press Down to reach OK. No Developer options? Open Settings, System, About, and press Select on \"Android TV OS build\" seven times. To do this later, press Continue.</string>
+  <string name="ob_open_dev">Open Developer options</string>
+  <string name="cmd_connect_note_atv">Switch on Settings, System, Developer options, USB debugging. Then from a computer with Android platform-tools installed:\n\nadb connect %1$s\n\nThe TV will ask you to allow the connection.</string>
+  <string name="db_not_fire">The list on this page is made of Fire OS\'s own packages, so there is nothing in it for this TV. Every app and system package can still be seen below; which of them are safe to switch off depends on the TV.</string>
+  <string name="ob_intro_atv">No ad banners, no auto-playing trailers, no sponsored rows - just your apps and inputs.</string>
+  <string name="ob_replace_help_atv">The Home button opens this launcher instead of the TV\'s own.</string>
+  <string name="ob_clean_help_atv">Turn off the animations.</string>
+  <string name="ob_clean_intro_atv">To change the TV\'s own settings, the app needs the access a computer has over ADB - so it makes a private connection to the TV\'s own service. No computer, no account, and nothing ever leaves the TV.</string>
+</resources>

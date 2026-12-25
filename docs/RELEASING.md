@@ -42,6 +42,11 @@ nothing.
 4. **Merge to `main` and push.** The workflow does the rest; watch it under the Actions tab.
 5. Within a day the devices offer it; **Settings → Check for updates** asks straight away.
 
+**A beta:** a `versionName` with a dash (`1.8.6-beta1`) is published as a pre-release, which the
+app's update check leaves out: it is installed by hand. The digits after the dash count when
+versions are compared, so number a beta below the release it leads to (`1.8.6-beta1` before
+`1.9.0`, never `1.9.0-beta1`).
+
 `gh workflow run release.yml` (or the Run workflow button) retries a failed run; it still
 publishes nothing for a version that has a release.
 

@@ -100,7 +100,7 @@ public final class SettingsPanel {
 
         p.addRow(c.getString(R.string.sys_title), "", new Runnable() {
             public void run() { host.showPanel(SystemSettingsPanel.build(c, host)); }
-        }).opens().setHelp(c.getString(R.string.st_system_help));
+        }).opens().setHelp(c.getString(Platform.isFireTv(c) ? R.string.st_system_help : R.string.st_system_help_atv));
 
         p.addRow(c.getString(R.string.home_tv_health), c.getString(R.string.st_check), new Runnable() {
             public void run() { host.showPanel(HealthPanel.build(c, host)); }
