@@ -38,4 +38,6 @@
   <string name="keys_learn_note_atv">Frecce, OK, Indietro, Home, volume, accensione e Ingressi restano al loro posto. Se non succede niente, la TV tiene quel tasto per sé.</string>
   <string name="keys_need_service">I tasti vengono letti dal servizio di accessibilità di Salotto, che è spento: attiva prima il reindirizzamento del tasto Home in Configurazione.</string>
   <string name="sys_tv_remote_help_atv">Dai un compito ai tasti del telecomando della TV: Home, un\'app, un canale o una pagina di qui.</string>
+  <string name="ch_need_logs">Per CH+ e CH- serve il permesso di lettura dei log (READ_LOGS, da ADB), poi riavvia la TV.</string>
+  <string name="ch_need_restart">Riavvia la TV per usare CH+ e CH-.</string>
 </resources>

@@ -3,6 +3,13 @@
 This fork keeps the original's version numbers and adds a fourth digit or a new minor. The
 original's history (up to 1.6.14) is in the git log below the fork's first commit.
 
+## 1.8.6-beta9
+
+Channel buttons on Android TV say what is missing. Not yet tried on the TV.
+
+- Android TV (TCL): without the log permission CH+ and CH- say what is missing instead of
+  changing channel from one that may no longer be on.
+
 ## 1.8.6-beta8
 
 Channel buttons on Android TV follow the TV. Not yet tried on the TV.

@@ -23,8 +23,10 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.util.Log;
 import android.view.KeyEvent;
+import android.widget.Toast;
 
 import java.io.BufferedReader;
+import java.io.FileReader;
 import java.io.InputStreamReader;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -42,7 +44,9 @@ import java.util.concurrent.Executors;
  * something Android tells another app: it is taken from the "onTune" line that TCL's tuner logs
  * on every change, whether made here, with the digits, from the channel list or the guide. The
  * log holds only seconds of lines on that TV, so it is followed, not read on a press: by tag
- * alone, and only while the TV app is in front.
+ * alone, and only while the TV app is in front. Without the log (READ_LOGS) the buttons are still
+ * taken, so they do not switch source, but they say what is missing instead of stepping from a
+ * channel that may no longer be on.
  */
 final class ChannelKeys {
 
@@ -55,6 +59,8 @@ final class ChannelKeys {
     private static final String TUNE_TAG = "com.tcl.tvinput.TvInputSession";
     /** How long a channel we asked for may take to show up in the log. */
     private static final long ECHO_MS = 5000L;
+    /** Android's "log" group, which READ_LOGS puts a process in. */
+    private static final String LOG_GID = "1007";
 
     static final long NONE = -1L;
     /** The last thing tuned was an HDMI or other input, not a channel. */
@@ -106,12 +112,14 @@ final class ChannelKeys {
             public void run() {
                 channels = load(c);
                 if (channels.isEmpty()) return;
+                final int blind = blind(c);
+                if (blind != 0) Log.w(TAG, "channel keys: " + c.getString(blind));
                 if (NOW.channel == NONE) NOW.channel = store(c).getLong("last", NONE);
                 new Handler(Looper.getMainLooper()).post(new Runnable() {
                     public void run() {
                         if (!front) return;
                         HomeRedirectService.updateKeyFilter();
-                        if (follower == null || !follower.isAlive()) {
+                        if (blind == 0 && (follower == null || !follower.isAlive())) {
                             follower = new Follower(c);
                             follower.start();
                         }
@@ -145,10 +153,42 @@ final class ChannelKeys {
         if (covered || !wanted()) return false;
         held = code;
         final Context c = context.getApplicationContext();
+        int blind = blind(c);
+        if (blind != 0) {
+            Toast.makeText(context, blind, Toast.LENGTH_LONG).show();
+            return true;
+        }
         final int dir = code == KeyEvent.KEYCODE_CHANNEL_UP ? 1 : -1;
         WORKER.execute(new Runnable() {
             public void run() { step(c, dir); }
         });
+        return true;
+    }
+
+    /**
+     * Why the channel that is on cannot be followed, as a message, or 0 when it can. A grant
+     * reaches a process only when it starts, so a granted permission is not enough.
+     */
+    private static int blind(Context c) {
+        if (!HomeKeyWatcher.permitted(c)) return R.string.ch_need_logs;
+        return inLogGroup() ? 0 : R.string.ch_need_restart;
+    }
+
+    /** True when this process may read the whole log (group "log"), or if that cannot be told. */
+    private static boolean inLogGroup() {
+        try {
+            BufferedReader r = new BufferedReader(new FileReader("/proc/self/status"));
+            try {
+                String line;
+                while ((line = r.readLine()) != null) {
+                    if (line.startsWith("Groups:")) return hasGroup(line, LOG_GID);
+                }
+            } finally {
+                r.close();
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "channel keys: the process groups could not be read: " + t);
+        }
         return true;
     }
 
@@ -243,6 +283,7 @@ final class ChannelKeys {
         }
         Cursor q = null;
         int rows = 0;
+        List<String> skipped = new ArrayList<String>();
         try {
             // No selection: Android refuses one from an app that is not part of the system.
             q = c.getContentResolver().query(TvContract.Channels.CONTENT_URI,
@@ -252,7 +293,10 @@ final class ChannelKeys {
                 rows++;
                 String input = q.getString(1);
                 // Apps keep rows of their own here (home screen recommendations): not channels.
-                if (!AppModel.isHardwareInputId(input)) continue;
+                if (!AppModel.isHardwareInputId(input)) {
+                    skipped.add(String.valueOf(input));
+                    continue;
+                }
                 out.add(new Channel(q.getLong(0), input, q.getString(2), q.getInt(3) != 0));
             }
         } catch (Throwable t) {
@@ -260,7 +304,8 @@ final class ChannelKeys {
         } finally {
             if (q != null) q.close();
         }
-        Log.i(TAG, "channel keys: " + out.size() + " tuner channels, " + rows + " rows");
+        Log.i(TAG, "channel keys: " + out.size() + " tuner channels, " + rows + " rows"
+                + (skipped.isEmpty() ? "" : ", left out as not the tuner's: " + skipped));
         return out;
     }
 
@@ -324,6 +369,12 @@ final class ChannelKeys {
         while (e < line.length() && Character.isDigit(line.charAt(e))) e++;
         if (e == p || e - p > 18) return NONE;
         return Long.parseLong(line.substring(p, e));
+    }
+
+    /** Whether a "Groups:" line of /proc/pid/status lists this group. */
+    static boolean hasGroup(String groupsLine, String gid) {
+        for (String part : groupsLine.split("\\s+")) if (part.equals(gid)) return true;
+        return false;
     }
 
     /** "50", "5-1" or "5.1" as its two parts; no number sorts last. */

@@ -38,4 +38,6 @@
   <string name="keys_learn_note_atv">Arrows, OK, Back, Home, volume, power and Input keep their place. If nothing happens, the TV keeps that button for itself.</string>
   <string name="keys_need_service">The buttons are seen through Salotto\'s accessibility service, which is off: switch on the Home button redirect in Setup first.</string>
   <string name="sys_tv_remote_help_atv">Give the buttons of the TV\'s remote a job: Home, an app, a channel or a page here.</string>
+  <string name="ch_need_logs">CH+ and CH- need the log permission (READ_LOGS, given over ADB), then restart the TV.</string>
+  <string name="ch_need_restart">Restart the TV to start using CH+ and CH-.</string>
 </resources>
