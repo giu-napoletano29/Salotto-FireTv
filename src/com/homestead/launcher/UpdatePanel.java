@@ -96,7 +96,7 @@ public final class UpdatePanel {
                         running[0] = false;
                         status.setValue(c.getString(R.string.up_needs_permission));
                         status.setValueColor(AMBER);
-                        show(message, c.getString(R.string.up_permission_help));
+                        show(message, Platform.text(c, R.string.up_permission_help));
                     }
                     public void onDone(boolean ok, String text) {
                         running[0] = false;

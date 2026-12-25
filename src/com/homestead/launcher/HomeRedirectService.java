@@ -27,6 +27,7 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.Message;
 import android.os.Messenger;
+import android.content.pm.ResolveInfo;
 import android.os.RemoteException;
 import android.os.SystemClock;
 import android.util.Log;
@@ -321,6 +322,8 @@ public class HomeRedirectService extends AccessibilityService {
         if (!system && SystemClock.elapsedRealtime() < settingsUntil) return;
         if (system) settingsUntil = 0L;
         if (!system && !isForegroundApp(uid)) return;
+        // No other home screen is on: the press reaches our activity by itself.
+        if (stockHome().length() == 0) return;
         long now = SystemClock.elapsedRealtime();
         // A deliberate Home press ends any pause, such as the Amazon Home tile's.
         suspendUntil = 0L;
@@ -372,9 +375,43 @@ public class HomeRedirectService extends AccessibilityService {
         }
     }
 
+    /** The home screen the TV ships, which ours covers; null until looked up. */
+    private String stockHome;
+
+    /**
+     * Amazon's launcher on Fire TV. Elsewhere whichever other app would get Home (Android TV's
+     * or Google TV's launcher), or "" when there is none: with it switched off the system
+     * starts Salotto itself and there is nothing to cover. FallbackHome, below priority 0, is
+     * not a home screen.
+     */
+    private String stockHome() {
+        if (stockHome == null) {
+            if (Platform.isFireTv(this)) {
+                stockHome = AMAZON;
+            } else {
+                stockHome = "";
+                int best = -1;
+                try {
+                    for (ResolveInfo ri : getPackageManager().queryIntentActivities(
+                            new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)) {
+                        String p = ri.activityInfo == null ? null : ri.activityInfo.packageName;
+                        if (p != null && !p.equals(getPackageName()) && ri.priority > best) {
+                            best = ri.priority;
+                            stockHome = p;
+                        }
+                    }
+                } catch (Throwable t) {
+                    Log.w(TAG, "home screens could not be listed: " + t);
+                }
+                Log.i(TAG, "the TV's own home screen: " + (stockHome.length() == 0 ? "none" : stockHome));
+            }
+        }
+        return stockHome;
+    }
+
     private boolean isForegroundApp(int uid) {
         String fg = lastForeground;
-        if (fg == null || fg.equals(AMAZON) || fg.equals(getPackageName())) return false;
+        if (fg == null || fg.equals(stockHome()) || fg.equals(getPackageName())) return false;
         try {
             String[] pkgs = getPackageManager().getPackagesForUid(uid);
             if (pkgs == null) return false;
@@ -420,6 +457,7 @@ public class HomeRedirectService extends AccessibilityService {
             android.net.Uri d = (i == null) ? null : i.getData();
             String changed = (d == null) ? null : d.getSchemeSpecificPart();
             if (changed == null || changed.equals(getPackageName())) return;
+            stockHome = null;   // the TV's launcher may have been switched on or off
             queueChange(changed);
         }
     };
@@ -787,7 +825,7 @@ public class HomeRedirectService extends AccessibilityService {
         }
 
         // Another app took the screen: remove the overlay so it does not cover it.
-        if (!AMAZON.contentEquals(p)) {
+        if (!stockHome().contentEquals(p)) {
             boolean ours = getPackageName().contentEquals(p);
             // Usage tracking comes from these events, so PACKAGE_USAGE_STATS is not needed.
             if (!ours && AppModel.hasApp(p.toString())) {

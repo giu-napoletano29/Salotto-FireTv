@@ -12,6 +12,7 @@
  */
 package com.homestead.launcher;
 
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -55,11 +56,17 @@ public final class SystemSettingsPanel {
             { "device", "My Fire TV", A + "DEVICE" },
     };
 
-    /** The same ids on Android TV and Google TV, as Android's own standard actions. */
+    /**
+     * The same ids on Android TV and Google TV, as standard actions. An id may have more than
+     * one line: the first that opens a real screen is used (an Android 11 TV has no display or
+     * Bluetooth screen under the usual action).
+     */
     private static final String[][] ANDROID_SCREENS = {
             { "network", "Network", "android.settings.WIFI_SETTINGS" },
             { "display", "Display & sounds", "android.settings.DISPLAY_SETTINGS" },
+            { "display", "Display & sounds", "android.settings.SOUND_SETTINGS" },
             { "controllers", "Controllers & Bluetooth", "android.settings.BLUETOOTH_SETTINGS" },
+            { "controllers", "Controllers & Bluetooth", "com.google.android.intent.action.CONNECT_INPUT" },
             { "accessibility", "Accessibility", "android.settings.ACCESSIBILITY_SETTINGS" },
             { "applications", "Applications", "android.settings.APPLICATION_SETTINGS" },
             { "language", "Language", "android.settings.LOCALE_SETTINGS" },
@@ -115,8 +122,31 @@ public final class SystemSettingsPanel {
 
     static Intent intentFor(Context c, String action) {
         Intent i = new Intent(action);
-        if (Platform.isFireTv(c)) i.setPackage(SETTINGS_PKG);
+        if (Platform.isFireTv(c)) {
+            i.setPackage(SETTINGS_PKG);
+        } else {
+            ComponentName screen = realScreen(c, i);
+            if (screen != null) i.setComponent(screen);
+        }
         return i;
+    }
+
+    /**
+     * The activity that really shows this action on an Android TV, or null. Some answer with a
+     * stub that does nothing, and some have two settings apps and would ask which to use:
+     * Android TV's own is preferred, and the chooser and the stubs are never taken.
+     */
+    private static ComponentName realScreen(Context c, Intent i) {
+        ComponentName found = null;
+        for (ResolveInfo ri : c.getPackageManager().queryIntentActivities(i, 0)) {
+            if (ri.activityInfo == null) continue;
+            String pkg = ri.activityInfo.packageName;
+            if ("android".equals(pkg) || pkg.contains("frameworkpackagestubs")) continue;
+            ComponentName n = new ComponentName(pkg, ri.activityInfo.name);
+            if ("com.android.tv.settings".equals(pkg)) return n;
+            if (found == null) found = n;
+        }
+        return found;
     }
 
     /**
@@ -128,7 +158,10 @@ public final class SystemSettingsPanel {
         List<String[]> out = new ArrayList<String[]>();
         String[][] screens = Platform.isFireTv(c) ? SCREENS : ANDROID_SCREENS;
         for (int i = 0; i < screens.length; i++) {
-            ResolveInfo ri = c.getPackageManager().resolveActivity(intentFor(c, screens[i][ACTION]), 0);
+            if (!out.isEmpty() && out.get(out.size() - 1)[ID].equals(screens[i][ID])) continue;
+            Intent intent = intentFor(c, screens[i][ACTION]);
+            if (!Platform.isFireTv(c) && intent.getComponent() == null) continue;
+            ResolveInfo ri = c.getPackageManager().resolveActivity(intent, 0);
             if (ri == null || ri.activityInfo == null) continue;
             String need = ri.activityInfo.permission;
             if (need != null && c.checkSelfPermission(need) != PackageManager.PERMISSION_GRANTED) {
@@ -165,7 +198,7 @@ public final class SystemSettingsPanel {
         StringBuilder sb = new StringBuilder(DisplaySoundPanel.builtInTv(c)
                 ? c.getString(R.string.sys_ss_help_tv)
                 : c.getString(R.string.sys_ss_help_stick));
-        sb.append(c.getString(R.string.sys_ss_help_tail));
+        sb.append(Platform.text(c, R.string.sys_ss_help_tail));
         if (!checks.isEmpty()) {
             sb.append(c.getString(R.string.sys_worth));
             for (int i = 0; i < checks.size(); i++) {

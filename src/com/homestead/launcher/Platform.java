@@ -26,6 +26,16 @@ final class Platform {
 
     private Platform() { }
 
+    /** The string for this TV: away from Fire TV, its "_atv" wording where there is one. */
+    static String text(Context c, int id, Object... args) {
+        if (!isFireTv(c)) {
+            int other = c.getResources().getIdentifier(
+                    c.getResources().getResourceEntryName(id) + "_atv", "string", c.getPackageName());
+            if (other != 0) id = other;
+        }
+        return args.length == 0 ? c.getString(id) : c.getString(id, args);
+    }
+
     /** A Fire TV: it says so, or Amazon's launcher is on it (switched on or off). */
     static boolean isFireTv(Context c) {
         if (fire == null) {

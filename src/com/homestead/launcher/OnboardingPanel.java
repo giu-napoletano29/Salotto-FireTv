@@ -234,7 +234,7 @@ public final class OnboardingPanel {
     private void buildHome() {
         content.addView(tag(c.getString(R.string.ob_step, stepNo(), stepTotal())));
         content.addView(margin(title(c.getString(R.string.ob_home_title)), dp(6), dp(6)));
-        content.addView(body(c.getString(R.string.ob_home_help)));
+        content.addView(body(Platform.text(c, R.string.ob_home_help)));
 
         content.addView(miniStep("1", c.getString(Platform.isFireTv(c) ? R.string.ob_step1 : R.string.ob_step1_atv)));
         content.addView(miniStep("2", c.getString(R.string.ob_step2)));

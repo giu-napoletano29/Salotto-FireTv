@@ -192,6 +192,8 @@ public class HomeGrid implements SettingsPanel.Host {
     private final Map<View, Integer> corners = new HashMap<View, Integer>();
     /** While the square tiles are built: their corner radius in pixels; 0 the rest of the time. */
     private int gridCorner;
+    /** And their side in pixels, for what has to fit inside one. */
+    private int gridSide;
     /** Keys of the tiles currently in the dock, so focusing one can scroll to the top. */
     private final Set<String> dockKeys = new HashSet<String>();
     /** The horizontally scrolling rows (the dock, if present), in build order. */
@@ -2321,6 +2323,7 @@ public class HomeGrid implements SettingsPanel.Host {
         int cols = base;
         int w = (rowW - gap * (cols - 1)) / cols;
         gridCorner = Math.round(w * SQUARE_CORNER);
+        gridSide = w;
         LinearLayout row = null;
         for (int i = 0; i < items.size(); i++) {
             if (i % cols == 0) {
@@ -2618,7 +2621,9 @@ public class HomeGrid implements SettingsPanel.Host {
         ImageView ic = new ImageView(ctx);
         ic.setScaleType(ImageView.ScaleType.FIT_CENTER);
         ic.setImageBitmap(it.icon);
-        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(40), dp(40));
+        // A smaller glyph on a small tile (a 720p TV), so a two-line name still fits under it.
+        int glyph = gridSide > 0 ? Math.min(dp(40), gridSide * 36 / 100) : dp(40);
+        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(glyph, glyph);
         ilp.bottomMargin = dp(6);
         col.addView(ic, ilp);
         TextView tv = new TextView(ctx);

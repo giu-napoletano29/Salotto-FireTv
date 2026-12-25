@@ -86,7 +86,7 @@ public final class HealthPanel {
         }).opens();
 
         if (!svc) {
-            p.addNote(c.getString(R.string.hp_no_service));
+            p.addNote(Platform.text(c, R.string.hp_no_service));
         }
 
         // ---------------------------------------------------------- settings-tier fixes

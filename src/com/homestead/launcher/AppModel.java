@@ -558,7 +558,10 @@ public final class AppModel {
                 it.label = (lb == null || lb.length() == 0) ? c.getString(R.string.hd_input) : lb.toString();
                 it.glyph = it.label.toUpperCase(Locale.US).startsWith("HDMI")
                         ? R.drawable.ic_in_hdmi : R.drawable.ic_in_composite;
-                it.connected = inputConnected(tim, it.inputId);
+                // An AV (composite) socket has no way to sense a plug: a TCL Android TV
+                // reports it connected with nothing in it, so away from Fire TV no claim is made.
+                it.connected = inputConnected(tim, it.inputId)
+                        && (Platform.isFireTv(c) || info.getType() != TvInputInfo.TYPE_COMPOSITE);
                 ITEMS.add(it);
             }
         } catch (Throwable t) { }

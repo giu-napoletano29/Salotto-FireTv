@@ -42,7 +42,7 @@ public final class SetupPanel {
         p.addHeader(c.getString(R.string.ui_status));
 
         final Panel.Row svcRow = p.addRow(c.getString(R.string.cmd_home_redirect), "", null);
-        svcRow.setHelp(c.getString(R.string.su_redirect_help));
+        svcRow.setHelp(Platform.text(c, R.string.su_redirect_help));
         final Panel.Row ovlRow = p.addRow(c.getString(R.string.hp_instant), "", null);
         final Panel.Row useRow = p.addRow(c.getString(R.string.hp_ordering), "", null);
         final Panel.Row adbRow = p.addRow(c.getString(R.string.hp_configure), "", null);
@@ -50,7 +50,7 @@ public final class SetupPanel {
         // ------------------------------------------------------------------ configure
         p.addHeader(c.getString(R.string.su_let_configure));
 
-        p.addSectionHelp(c.getString(R.string.su_let_help));
+        p.addSectionHelp(Platform.text(c, R.string.su_let_help));
 
         p.addRow(c.getString(Platform.isFireTv(c) ? R.string.su_open_myfire : R.string.su_open_dev), "", new Runnable() {
             public void run() { openDeviceSettings(c); }
@@ -64,7 +64,7 @@ public final class SetupPanel {
         final Panel.Row forgetRow = p.addRow(c.getString(R.string.su_forget), "", null);
         forgetRow.setHelp(c.getString(Platform.isFireTv(c) ? R.string.su_forget_help : R.string.su_forget_help_atv));
         final Panel.Row tunnelRow = p.addRow(c.getString(R.string.su_tunnel), "", null);
-        tunnelRow.setHelp(c.getString(R.string.su_tunnel_help));
+        tunnelRow.setHelp(Platform.text(c, R.string.su_tunnel_help));
         final Panel.Row logRow = p.addStatus(c.getString(R.string.db_last));
 
         // ------------------------------------------------------------------ home button
@@ -75,7 +75,7 @@ public final class SetupPanel {
         final Runnable offPaint = addTurnOffRow(c, p, new Runnable() {
             public void run() { if (refreshRef[0] != null) refreshRef[0].run(); }
         });
-        p.addNote(c.getString(R.string.su_turn_off_help));
+        p.addNote(Platform.text(c, R.string.su_turn_off_help));
 
         // ------------------------------------------------------------------ behaviour
 

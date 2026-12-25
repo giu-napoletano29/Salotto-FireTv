@@ -55,7 +55,7 @@ public final class CommandsPanel {
         Panel.Row a = p.addRow(c.getString(R.string.cmd_home_redirect), svc ? c.getString(R.string.st_done) : c.getString(R.string.cmd_needed), null);
         a.setValueColor(svc ? OK : WARN);
         if (!svc) {
-            p.addNote(c.getString(R.string.cmd_home_note, pkg));
+            p.addNote(Platform.text(c, R.string.cmd_home_note, pkg));
         }
 
         Panel.Row w = p.addRow(c.getString(R.string.cmd_tuning), wss ? c.getString(R.string.st_done) : c.getString(R.string.cmd_needed), null);
@@ -67,7 +67,7 @@ public final class CommandsPanel {
         Panel.Row h = p.addRow(c.getString(R.string.cmd_catch_home), logs ? c.getString(R.string.st_done) : c.getString(R.string.cmd_needed), null);
         h.setValueColor(logs ? OK : WARN);
         if (!logs) {
-            p.addNote(c.getString(R.string.cmd_logs_note, pkg));
+            p.addNote(Platform.text(c, R.string.cmd_logs_note, pkg));
         }
 
         // ------------------------------------------------------------------ packages

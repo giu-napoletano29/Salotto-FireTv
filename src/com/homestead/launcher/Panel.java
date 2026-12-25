@@ -283,11 +283,29 @@ public class Panel {
         cell.setMinimumHeight(dp(54));
         cell.setPadding(dp(18), dp(12), dp(16), dp(12));
 
-        LinearLayout line = new LinearLayout(ctx);
+        final TextView l = text(label, 17, TEXT);
+        final TextView v = text(value == null ? "" : value, 15, DEFAULT_VALUE);
+        final Toggle sw = new Toggle(ctx);
+        final TextView chev = text("›", 22, MUTE);
+        // The label is measured first and, when long, would leave the value a letter's width:
+        // keep the value what it needs, up to two fifths of the row, and let the label wrap.
+        LinearLayout line = new LinearLayout(ctx) {
+            @Override protected void onMeasure(int widthSpec, int heightSpec) {
+                int total = MeasureSpec.getSize(widthSpec);
+                if (total > 0) {
+                    int any = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED);
+                    v.measure(any, any);
+                    int rest = total - Math.min(v.getMeasuredWidth(), total * 2 / 5) - dp(14)
+                            - (sw.getVisibility() == View.VISIBLE ? dp(54) : 0)
+                            - (chev.getVisibility() == View.VISIBLE ? dp(24) : 0);
+                    if (l.getMaxWidth() != rest) l.setMaxWidth(rest);
+                }
+                super.onMeasure(widthSpec, heightSpec);
+            }
+        };
         line.setOrientation(LinearLayout.HORIZONTAL);
         line.setGravity(Gravity.CENTER_VERTICAL);
 
-        TextView l = text(label, 17, TEXT);
         l.setMaxLines(2);
         l.setEllipsize(TextUtils.TruncateAt.END);
         line.addView(l, new LinearLayout.LayoutParams(
@@ -304,7 +322,6 @@ public class Panel {
 
         line.addView(new View(ctx), new LinearLayout.LayoutParams(0, 1, 1f));
 
-        TextView v = text(value == null ? "" : value, 15, DEFAULT_VALUE);
         v.setGravity(Gravity.END);
         v.setMaxLines(2);
         LinearLayout.LayoutParams vlp = new LinearLayout.LayoutParams(
@@ -312,13 +329,11 @@ public class Panel {
         vlp.leftMargin = dp(14);
         line.addView(v, vlp);
 
-        Toggle sw = new Toggle(ctx);
         sw.setVisibility(View.GONE);
         LinearLayout.LayoutParams swlp = new LinearLayout.LayoutParams(dp(40), dp(22));
         swlp.leftMargin = dp(14);
         line.addView(sw, swlp);
 
-        TextView chev = text("›", 22, MUTE);
         chev.setVisibility(View.GONE);
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);

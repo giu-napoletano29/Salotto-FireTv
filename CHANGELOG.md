@@ -3,6 +3,20 @@
 This fork keeps the original's version numbers and adds a fourth digit or a new minor. The
 original's history (up to 1.6.14) is in the git log below the fork's first commit.
 
+## 1.8.6-beta2
+
+Fixes from the first try on an Android TV 11 set.
+
+- The Home button now lands on Salotto with the TV's own launcher still on (it used to take
+  Salotto off again as soon as that launcher drew).
+- System settings: Applications no longer asks which Settings app to use, entries that open
+  nothing are left out, and Display & sounds is there.
+- No more Amazon or Fire OS wording in the settings, setup and help texts.
+- Long labels wrap instead of cutting off their value, and small tiles on a 720p TV keep
+  their two-line names.
+- An AV socket is no longer marked as connected: the TV cannot sense a plug in it and
+  reported it connected all the time.
+
 ## 1.8.6-beta1
 
 Test version for Android TV and Google TV. Not yet tried on such a TV, nor again on Fire TV.

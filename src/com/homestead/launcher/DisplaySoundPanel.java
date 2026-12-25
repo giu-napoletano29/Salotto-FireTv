@@ -92,13 +92,13 @@ final class DisplaySoundPanel {
         p.addHeader(c.getString(R.string.ds_screen));
         addSwitch(c, p, c.getString(R.string.ds_miracast),
                 new Setting(true, "wifi_display_on", false),
-                c.getString(R.string.ds_miracast_help));
+                Platform.text(c, R.string.ds_miracast_help));
         addScreensaver(c, p);
 
         p.addHeader(c.getString(R.string.ds_sound));
         addSwitch(c, p, c.getString(R.string.ds_ui_sounds),
                 new Setting(Setting.SYSTEM, "sound_effects_enabled", false),
-                c.getString(R.string.ds_ui_sounds_help));
+                Platform.text(c, R.string.ds_ui_sounds_help));
         if (get(c, Setting.SECURE, LIVETV_AUDIO) != null) addLiveTvLanguage(c, p);
 
         if (!tv) {
@@ -283,7 +283,7 @@ final class DisplaySoundPanel {
 
     private static void addScreensaver(final Context c, Panel p) {
         final Panel.Row row = p.addRow(c.getString(R.string.ds_saver), saverLabel(c, screensaverState(c)), null);
-        row.setHelp(c.getString(R.string.ds_saver_help));
+        row.setHelp(Platform.text(c, R.string.ds_saver_help));
         row.cell.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 String now = screensaverState(c);
@@ -487,7 +487,7 @@ final class DisplaySoundPanel {
     private static void addColorDepth(final Context c, Panel p) {
         String cur = getGlobal(c, "hdr_bit_depth");
         final Panel.Row row = p.addRow(c.getString(R.string.ds_depth), (cur == null ? "8" : cur) + " bit", null);
-        row.setHelp(c.getString(R.string.ds_depth_help));
+        row.setHelp(Platform.text(c, R.string.ds_depth_help));
     }
 
     private static String getGlobal(Context c, String key) {

@@ -93,7 +93,7 @@ public final class SettingsPanel {
                     setup.setValueColor(0xFFE8C468);
                 }
             });
-            p.addNote(c.getString(R.string.su_turn_off_help));
+            p.addNote(Platform.text(c, R.string.su_turn_off_help));
         }
 
         p.addHeader(c.getString(R.string.settings_header_device));
@@ -104,7 +104,7 @@ public final class SettingsPanel {
 
         p.addRow(c.getString(R.string.home_tv_health), c.getString(R.string.st_check), new Runnable() {
             public void run() { host.showPanel(HealthPanel.build(c, host)); }
-        }).opens().setHelp(c.getString(R.string.st_health_help));
+        }).opens().setHelp(Platform.text(c, R.string.st_health_help));
 
         final Panel.Row watch = p.addRow(c.getString(R.string.settings_warn_debloat),
                 onOff(c, Prefs.restoreWatch(c)), null).asSwitch();
@@ -189,20 +189,21 @@ public final class SettingsPanel {
                 host.rebuildGrid();
             }
         });
-        wide.setHelp(c.getString(R.string.st_wide_help));
+        wide.setHelp(Platform.text(c, R.string.st_wide_help));
 
-        final Panel.Row fire = p.addRow(c.getString(R.string.st_fire_icons), onOff(c, Prefs.fireOsIcons(c)), null).asSwitch();
-        fire.cell.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                boolean n = !Prefs.fireOsIcons(c);
-                Prefs.setFireOsIcons(c, n);
-                fire.setValue(onOff(c, n));
-                AppModel.reload(c);
-                host.rebuildGrid();
-            }
-        });
-        fire.setHelp(c.getString(R.string.st_fire_icons_help));
-
+        if (Platform.isFireTv(c)) {
+            final Panel.Row fire = p.addRow(c.getString(R.string.st_fire_icons), onOff(c, Prefs.fireOsIcons(c)), null).asSwitch();
+            fire.cell.setOnClickListener(new View.OnClickListener() {
+                public void onClick(View v) {
+                    boolean n = !Prefs.fireOsIcons(c);
+                    Prefs.setFireOsIcons(c, n);
+                    fire.setValue(onOff(c, n));
+                    AppModel.reload(c);
+                    host.rebuildGrid();
+                }
+            });
+            fire.setHelp(c.getString(R.string.st_fire_icons_help));
+        }
 
         p.addHeader(c.getString(R.string.st_clock_greeting));
         final Panel.Row clock = p.addRow(c.getString(R.string.st_clock), clockLabel(c), null);
