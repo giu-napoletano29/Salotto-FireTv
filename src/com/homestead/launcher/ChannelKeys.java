@@ -30,7 +30,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -40,9 +39,10 @@ import java.util.concurrent.Executors;
  * opens the next or previous channel itself.
  *
  * The channels come from Android's TV database (needs READ_TV_LISTINGS). Which one is on is not
- * something Android tells another app: it is taken from the TV app's "onTune" log line, read
- * once when the app comes up and again on a press, only the lines since the last read. Nothing
- * follows the log in between.
+ * something Android tells another app: it is taken from the "onTune" line that TCL's tuner logs
+ * on every change, whether made here, with the digits, from the channel list or the guide. The
+ * log holds only seconds of lines on that TV, so it is followed, not read on a press: by tag
+ * alone, and only while the TV app is in front.
  */
 final class ChannelKeys {
 
@@ -51,8 +51,10 @@ final class ChannelKeys {
     private static final String TAG = "Homestead";
     private static final String PERM = "android.permission.READ_TV_LISTINGS";
     private static final String TUNE = "onTune: channelUri=content://android.media.tv/";
-    /** Presses this close to one of ours trust what we opened, without reading the log. */
-    private static final long TRUST_MS = 4000L;
+    /** The tag TCL's tuner logs its tunes under. */
+    private static final String TUNE_TAG = "com.tcl.tvinput.TvInputSession";
+    /** How long a channel we asked for may take to show up in the log. */
+    private static final long ECHO_MS = 5000L;
 
     static final long NONE = -1L;
     /** The last thing tuned was an HDMI or other input, not a channel. */
@@ -76,16 +78,16 @@ final class ChannelKeys {
 
     private static volatile List<Channel> channels = Collections.<Channel>emptyList();
 
+    /** One thread: presses and log lines are handled one after another. */
+    private static final ExecutorService WORKER = Executors.newSingleThreadExecutor();
+
     // Main thread only.
-    private static ExecutorService worker;
     private static boolean front;
     private static int held;
+    private static Follower follower;
 
     // Worker only.
-    private static long current = NONE;
-    private static boolean away;
-    private static long readFrom;
-    private static long steppedAt;
+    private static final Now NOW = new Now();
 
     private ChannelKeys() { }
 
@@ -94,15 +96,26 @@ final class ChannelKeys {
         if (front == tvApp) return;
         front = tvApp;
         HomeRedirectService.updateKeyFilter();
-        if (!front) return;
+        if (!front) {
+            if (follower != null) follower.end();
+            follower = null;
+            return;
+        }
         final Context c = context.getApplicationContext();
-        run(new Runnable() {
+        WORKER.execute(new Runnable() {
             public void run() {
                 channels = load(c);
                 if (channels.isEmpty()) return;
-                sync(c);
+                if (NOW.channel == NONE) NOW.channel = store(c).getLong("last", NONE);
                 new Handler(Looper.getMainLooper()).post(new Runnable() {
-                    public void run() { HomeRedirectService.updateKeyFilter(); }
+                    public void run() {
+                        if (!front) return;
+                        HomeRedirectService.updateKeyFilter();
+                        if (follower == null || !follower.isAlive()) {
+                            follower = new Follower(c);
+                            follower.start();
+                        }
+                    }
                 });
             }
         });
@@ -133,22 +146,16 @@ final class ChannelKeys {
         held = code;
         final Context c = context.getApplicationContext();
         final int dir = code == KeyEvent.KEYCODE_CHANNEL_UP ? 1 : -1;
-        run(new Runnable() {
+        WORKER.execute(new Runnable() {
             public void run() { step(c, dir); }
         });
         return true;
     }
 
-    private static void run(Runnable r) {
-        if (worker == null) worker = Executors.newSingleThreadExecutor();
-        worker.execute(r);
-    }
-
-    /** Worker. One thread, so quick presses step one after another. */
+    /** Worker, so quick presses step one after another. */
     private static void step(Context c, int dir) {
-        if (SystemClock.elapsedRealtime() - steppedAt > TRUST_MS) sync(c);
         // Back from another source: first return to the channel that was on.
-        long target = next(channels, current, away ? 0 : dir);
+        long target = next(channels, NOW.channel, NOW.away ? 0 : dir);
         if (target == NONE) return;
         try {
             Intent i = new Intent(Intent.ACTION_VIEW);
@@ -160,11 +167,66 @@ final class ChannelKeys {
             Log.w(TAG, "channel keys: channel " + target + " could not be opened: " + t);
             return;
         }
-        Log.i(TAG, "channel keys: " + (dir > 0 ? "up" : "down") + " from " + current + " to " + target);
-        current = target;
-        away = false;
-        steppedAt = SystemClock.elapsedRealtime();
-        store(c).edit().putLong("last", current).apply();
+        Log.i(TAG, "channel keys: " + (dir > 0 ? "up" : "down") + " from " + NOW.channel + " to " + target);
+        NOW.asked(target, SystemClock.elapsedRealtime());
+        store(c).edit().putLong("last", target).apply();
+    }
+
+    /** Worker: the log says something was tuned. */
+    private static void heard(Context c, long tune) {
+        if (!NOW.heard(tune, SystemClock.elapsedRealtime())) return;
+        if (tune == AWAY) {
+            Log.i(TAG, "channel keys: on another input");
+            return;
+        }
+        Log.i(TAG, "channel keys: now on " + tune);
+        store(c).edit().putLong("last", tune).apply();
+    }
+
+    /**
+     * Reads the tuner's log lines as they come, starting with those still in the buffer, so a
+     * change made just before the TV app came back is not missed.
+     */
+    private static final class Follower extends Thread {
+        private final Context c;
+        private volatile boolean ended;
+        private volatile java.lang.Process proc;
+
+        Follower(Context c) {
+            super("channel-keys-log");
+            this.c = c;
+        }
+
+        @Override
+        public void run() {
+            try {
+                // -s with one tag: logcat drops every other line without formatting it.
+                proc = new ProcessBuilder("logcat", "-b", "main", "-v", "brief", "-s",
+                        TUNE_TAG + ":I").redirectErrorStream(true).start();
+                if (ended) return;
+                BufferedReader r = new BufferedReader(new InputStreamReader(proc.getInputStream()));
+                String line;
+                while (!ended && (line = r.readLine()) != null) {
+                    final long tune = tuned(line);
+                    if (tune == NONE) continue;
+                    WORKER.execute(new Runnable() {
+                        public void run() { heard(c, tune); }
+                    });
+                }
+                if (!ended) Log.w(TAG, "channel keys: the log reader stopped by itself");
+            } catch (Throwable t) {
+                if (!ended) Log.w(TAG, "channel keys: the log could not be followed: " + t);
+            } finally {
+                java.lang.Process p = proc;
+                if (p != null) p.destroy();
+            }
+        }
+
+        void end() {
+            ended = true;
+            java.lang.Process p = proc;
+            if (p != null) p.destroy();
+        }
     }
 
     private static SharedPreferences store(Context c) {
@@ -202,55 +264,51 @@ final class ChannelKeys {
         return out;
     }
 
-    /** Worker: what the TV app has tuned since the last look. */
-    private static void sync(Context c) {
-        if (current == NONE) current = store(c).getLong("last", NONE);
-        long began = System.currentTimeMillis();
-        List<String> cmd = new ArrayList<String>();
-        Collections.addAll(cmd, "logcat", "-d", "-b", "main", "-b", "system", "-v", "brief");
-        if (readFrom > 0) {
-            cmd.add("-t");
-            cmd.add(String.format(Locale.US, "%d.%03d", readFrom / 1000, readFrom % 1000));
-        }
-        Seen seen = new Seen();
-        java.lang.Process p = null;
-        try {
-            p = new ProcessBuilder(cmd).redirectErrorStream(true).start();
-            BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream()));
-            String s;
-            while ((s = r.readLine()) != null) seen.add(s);
-            readFrom = began - 1000L;
-        } catch (Throwable t) {
-            Log.w(TAG, "channel keys: the log could not be read: " + t);
-        } finally {
-            if (p != null) p.destroy();
-        }
-        away = seen.last == AWAY || (seen.last == NONE && away);
-        if (seen.channel >= 0) {
-            current = seen.channel;
-            store(c).edit().putLong("last", current).apply();
-        }
-        // The line's tag is worth knowing: a reader could then ask logcat for that tag alone.
-        Log.i(TAG, "channel keys: log read in " + (System.currentTimeMillis() - began) + "ms, "
-                + (seen.last == NONE ? "no new tune, channel " + current
-                        : (seen.last == AWAY ? "on another input" : "tuned " + seen.last)
-                                + " (" + tagOf(seen.line) + ")"));
-    }
-
     // ---------------------------------------------------------------- no Android below here
 
-    /** What a stretch of log says: the last thing tuned, and the last channel before or at it. */
-    static final class Seen {
-        long last = NONE;
+    /**
+     * Which channel is on. What we ask for counts at once, so that a second press steps on from
+     * it; the log then repeats our own requests, late, and those must not take us back.
+     */
+    static final class Now {
         long channel = NONE;
-        String line;
+        boolean away;
+        private final List<Long> asked = new ArrayList<Long>();
+        private long askedAt;
+        private long echoed = NONE;
 
-        void add(String s) {
-            long t = tuned(s);
-            if (t == NONE) return;
-            last = t;
-            if (t >= 0) channel = t;
-            line = s;
+        void asked(long target, long at) {
+            channel = target;
+            away = false;
+            asked.add(target);
+            askedAt = at;
+        }
+
+        /** @return true when this changed what is on. */
+        boolean heard(long tune, long at) {
+            if (at - askedAt > ECHO_MS) {
+                asked.clear();
+                echoed = NONE;
+            }
+            int i = asked.indexOf(tune);
+            if (i >= 0) {
+                // Ours arriving; anything asked before it was overtaken.
+                asked.subList(0, i + 1).clear();
+                echoed = tune;
+                return false;
+            }
+            if (tune == echoed && !asked.isEmpty()) return false;   // logged twice
+            asked.clear();
+            echoed = NONE;
+            if (tune == AWAY) {
+                boolean changed = !away;
+                away = true;
+                return changed;
+            }
+            boolean changed = tune != channel || away;
+            channel = tune;
+            away = false;
+            return changed;
         }
     }
 
@@ -266,12 +324,6 @@ final class ChannelKeys {
         while (e < line.length() && Character.isDigit(line.charAt(e))) e++;
         if (e == p || e - p > 18) return NONE;
         return Long.parseLong(line.substring(p, e));
-    }
-
-    /** "I/SomeTag ( 123): text" gives "SomeTag". */
-    static String tagOf(String line) {
-        int a = line.indexOf('/'), b = line.indexOf('(', a + 1);
-        return a != 1 || b < 0 ? "?" : line.substring(a + 1, b).trim();
     }
 
     /** "50", "5-1" or "5.1" as its two parts; no number sorts last. */
