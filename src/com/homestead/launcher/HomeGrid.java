@@ -721,7 +721,7 @@ public class HomeGrid implements SettingsPanel.Host {
                     SystemSettingsPanel.title(ctx, s[SystemSettingsPanel.ID]), new Runnable() {
                         public void run() {
                             logOpen(s[SystemSettingsPanel.TITLE] + " (rail)");
-                            SetupPanel.start(ctx, SystemSettingsPanel.intentFor(
+                            SystemSettingsPanel.open(ctx, SystemSettingsPanel.intentFor(
                                     ctx, s[SystemSettingsPanel.ACTION]));
                         }
                     });

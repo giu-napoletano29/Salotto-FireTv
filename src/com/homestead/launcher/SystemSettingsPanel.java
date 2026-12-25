@@ -132,6 +132,16 @@ public final class SystemSettingsPanel {
     }
 
     /**
+     * Opens one of the screens. On an Android TV one that will not start leaves the user in
+     * the TV's main settings rather than with a press that does nothing.
+     */
+    static void open(Context c, Intent screen) {
+        if (SetupPanel.start(c, screen) || Platform.isFireTv(c)) return;
+        android.util.Log.w("Homestead", "settings screen would not open: " + screen);
+        SetupPanel.openTvSettings(c);
+    }
+
+    /**
      * The activity that really shows this action on an Android TV, or null. Some answer with a
      * stub that does nothing, and some have two settings apps and would ask which to use:
      * Android TV's own is preferred, and the chooser and the stubs are never taken.
@@ -139,7 +149,8 @@ public final class SystemSettingsPanel {
     private static ComponentName realScreen(Context c, Intent i) {
         ComponentName found = null;
         for (ResolveInfo ri : c.getPackageManager().queryIntentActivities(i, 0)) {
-            if (ri.activityInfo == null) continue;
+            // One that is not exported answers the query but refuses to be started.
+            if (ri.activityInfo == null || !ri.activityInfo.exported) continue;
             String pkg = ri.activityInfo.packageName;
             if ("android".equals(pkg) || pkg.contains("frameworkpackagestubs")) continue;
             ComponentName n = new ComponentName(pkg, ri.activityInfo.name);
@@ -184,7 +195,7 @@ public final class SystemSettingsPanel {
         for (int i = 0; i < open.size(); i++) {
             final Intent intent = intentFor(c, open.get(i)[ACTION]);
             p.addRow(title(c, open.get(i)[ID]), "", new Runnable() {
-                public void run() { SetupPanel.start(c, intent); }
+                public void run() { open(c, intent); }
             }).opens().setHelp(help(c, open.get(i)[ID]));
         }
 
@@ -210,7 +221,7 @@ public final class SystemSettingsPanel {
 
         p.addRow(c.getString(R.string.sys_tv_remote), "", new Runnable() {
             public void run() { host.showPanel(KeyBindings.build(c, host)); }
-        }).opens().setHelp(c.getString(R.string.sys_tv_remote_help));
+        }).opens().setHelp(Platform.text(c, R.string.sys_tv_remote_help));
 
         if (Platform.isFireTv(c)) {
             final Panel.Row all = p.addRow(c.getString(R.string.home_amazon_settings),

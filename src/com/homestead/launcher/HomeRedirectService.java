@@ -13,6 +13,7 @@
 package com.homestead.launcher;
 
 import android.accessibilityservice.AccessibilityService;
+import android.accessibilityservice.AccessibilityServiceInfo;
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
@@ -31,6 +32,7 @@ import android.content.pm.ResolveInfo;
 import android.os.RemoteException;
 import android.os.SystemClock;
 import android.util.Log;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
@@ -270,7 +272,7 @@ public class HomeRedirectService extends AccessibilityService {
         // The "Add a button" page is waiting for one: it gets this press, and nothing runs.
         KeyBindings.Learner learner = KeyBindings.learner();
         if (learner != null) { learner.onKey(cec); return; }
-        if (KeyBindings.reserved(cec)) return;
+        if (KeyBindings.reserved(this, cec)) return;
         String action = KeyBindings.actionFor(this, cec);
         if (KeyBindings.OFF.equals(action)) return;
         Log.i(TAG, "TV remote " + KeyBindings.nameOf(this, cec) + " -> " + action);
@@ -487,6 +489,7 @@ public class HomeRedirectService extends AccessibilityService {
         RemoteServer.ensure(this);
         if (home != null) return;               // guard against a second connect
         instance = this;
+        updateKeyFilter();
         Prefs.setHomeOffByUser(this, false);
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
         // Before the first load, so an input that registers during it is still noticed.
@@ -800,6 +803,47 @@ public class HomeRedirectService extends AccessibilityService {
             Log.w(TAG, "removeView failed: " + t);
         }
         attached = null;
+    }
+
+    // ---------------------------------------------------------------- Android TV: the TV's remote
+
+    /**
+     * On Android TV the remote is the TV's own, so there is no HDMI-CEC line in the log to
+     * read: the buttons are taken from the system as they are pressed. Asked for only while a
+     * button has a job or one is being learnt, so that otherwise no key passes through here.
+     */
+    static void updateKeyFilter() {
+        HomeRedirectService s = instance;
+        if (s == null || Platform.isFireTv(s)) return;
+        AccessibilityServiceInfo info = s.getServiceInfo();
+        if (info == null) return;
+        boolean want = KeyBindings.learner() != null || KeyBindings.anyBound(s);
+        int flags = want ? info.flags | AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS
+                : info.flags & ~AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS;
+        if (flags == info.flags) return;
+        info.flags = flags;
+        s.setServiceInfo(info);
+        Log.i(TAG, "remote buttons " + (want ? "asked for" : "no longer asked for"));
+    }
+
+    @Override
+    protected boolean onKeyEvent(KeyEvent e) {
+        if (Platform.isFireTv(this)) return false;
+        int code = e.getKeyCode();
+        if (KeyBindings.reserved(this, code)) return false;
+        boolean first = e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0;
+        KeyBindings.Learner learner = KeyBindings.learner();
+        if (learner != null) {
+            if (first) learner.onKey(code);
+            return true;
+        }
+        String action = KeyBindings.actionFor(this, code);
+        if (KeyBindings.OFF.equals(action)) return false;
+        if (first) {
+            Log.i(TAG, "remote button " + KeyBindings.nameOf(this, code) + " -> " + action);
+            KeyBindings.run(this, this, action);
+        }
+        return true;    // the button has this job now, not its own
     }
 
     // ---------------------------------------------------------------- events

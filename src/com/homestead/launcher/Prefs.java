@@ -295,6 +295,8 @@ public final class Prefs {
     public static String tvCec(Context c, int cec) {
         String v = sp(c).getString("tvcec_" + cec, null);
         if (v != null) return v;
+        // The old choices and Red as Home are Fire TV's CEC codes; elsewhere these are key codes.
+        if (!Platform.isFireTv(c)) return "off";
         int old = KeyBindings.legacyKey(cec);
         if (old >= 0) return sp(c).getString("tvkey_" + old, cec == 0x72 ? "home" : "off");
         return "off";

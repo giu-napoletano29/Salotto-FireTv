@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  No flagRequestFilterKeyEvents: Fire OS does not deliver KEYCODE_HOME to key filtering, and
-  the flag would route every key event on the device through this process.
+  No flagRequestFilterKeyEvents here: Fire OS does not deliver KEYCODE_HOME to key filtering,
+  and the flag would route every key event on the device through this process. On Android TV,
+  where the TV's own remote buttons can only be seen that way, the service sets the flag itself
+  while some button has a job (HomeRedirectService.updateKeyFilter).
   No packageNames filter: the service must see non-Amazon apps come to the foreground so it
   can remove the overlay.
 -->
@@ -10,4 +12,5 @@
     android:accessibilityFeedbackType="feedbackGeneric"
     android:notificationTimeout="0"
     android:canRetrieveWindowContent="false"
+    android:canRequestFilterKeyEvents="true"
     android:description="@string/service_desc"/>

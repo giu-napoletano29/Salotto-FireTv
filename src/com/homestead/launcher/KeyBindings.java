@@ -39,6 +39,10 @@ import java.util.List;
  * does not give HDMI-CEC keys to an accessibility service. The log only tells us a button was
  * pressed: it is not taken away from the system, so whatever the button already did still
  * happens as well.
+ *
+ * On Android TV the remote is the TV's own: the codes are Android key codes, the service takes
+ * them as they are pressed (HomeRedirectService.onKeyEvent) and a button with a job no longer
+ * does what it did. Nothing has a job until the user gives it one.
  */
 final class KeyBindings {
 
@@ -61,13 +65,51 @@ final class KeyBindings {
 
     private KeyBindings() { }
 
-    /** A button that has to keep doing what it does: Select, the arrows and Exit/Back (0x0D). */
-    static boolean reserved(int cec) {
-        return cec <= 0x08 || cec == 0x0D;
+    /** The same four on Android TV, as its own key codes. */
+    private static final int[] ANDROID_DEFAULT_CODES = { KeyEvent.KEYCODE_PROG_RED,
+            KeyEvent.KEYCODE_PROG_GREEN, KeyEvent.KEYCODE_PROG_YELLOW, KeyEvent.KEYCODE_PROG_BLUE };
+
+    static int[] defaults(Context c) {
+        return Platform.isFireTv(c) ? DEFAULT_CODES : ANDROID_DEFAULT_CODES;
     }
 
-    static boolean isDefault(int cec) {
-        for (int i = 0; i < DEFAULT_CODES.length; i++) if (DEFAULT_CODES[i] == cec) return true;
+    /**
+     * A button that has to keep doing what it does: Select, the arrows and Exit/Back (CEC
+     * 0x0D) on Fire TV; on Android TV also Home, volume, power and Input.
+     */
+    static boolean reserved(Context c, int code) {
+        if (Platform.isFireTv(c)) return code <= 0x08 || code == 0x0D;
+        switch (code) {
+            case KeyEvent.KEYCODE_UNKNOWN:
+            case KeyEvent.KEYCODE_DPAD_UP:
+            case KeyEvent.KEYCODE_DPAD_DOWN:
+            case KeyEvent.KEYCODE_DPAD_LEFT:
+            case KeyEvent.KEYCODE_DPAD_RIGHT:
+            case KeyEvent.KEYCODE_DPAD_CENTER:
+            case KeyEvent.KEYCODE_ENTER:
+            case KeyEvent.KEYCODE_NUMPAD_ENTER:
+            case KeyEvent.KEYCODE_BACK:
+            case KeyEvent.KEYCODE_HOME:
+            case KeyEvent.KEYCODE_VOLUME_UP:
+            case KeyEvent.KEYCODE_VOLUME_DOWN:
+            case KeyEvent.KEYCODE_VOLUME_MUTE:
+            case KeyEvent.KEYCODE_POWER:
+            case KeyEvent.KEYCODE_TV_INPUT:
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    static boolean isDefault(Context c, int code) {
+        for (int d : defaults(c)) if (d == code) return true;
+        return false;
+    }
+
+    /** Whether any button has a job (Android TV asks for the keys only then). */
+    static boolean anyBound(Context c) {
+        for (int d : defaults(c)) if (!OFF.equals(actionFor(c, d))) return true;
+        for (int code : Prefs.tvCecList(c)) if (!OFF.equals(actionFor(c, code))) return true;
         return false;
     }
 
@@ -83,8 +125,40 @@ final class KeyBindings {
         }
     }
 
+    /** Android TV: a key code's name, in words where there are some. */
+    private static String androidName(Context c, int code) {
+        if (code >= KeyEvent.KEYCODE_0 && code <= KeyEvent.KEYCODE_9) {
+            return c.getString(R.string.keys_number, code - KeyEvent.KEYCODE_0);
+        }
+        switch (code) {
+            case KeyEvent.KEYCODE_PROG_RED: return c.getString(R.string.keys_red);
+            case KeyEvent.KEYCODE_PROG_GREEN: return c.getString(R.string.keys_green);
+            case KeyEvent.KEYCODE_PROG_YELLOW: return c.getString(R.string.keys_yellow);
+            case KeyEvent.KEYCODE_PROG_BLUE: return c.getString(R.string.keys_blue);
+            case KeyEvent.KEYCODE_MENU: return c.getString(R.string.kn_menu);
+            case KeyEvent.KEYCODE_CHANNEL_UP: return c.getString(R.string.kn_ch_up);
+            case KeyEvent.KEYCODE_CHANNEL_DOWN: return c.getString(R.string.kn_ch_down);
+            case KeyEvent.KEYCODE_LAST_CHANNEL: return c.getString(R.string.kn_prev_ch);
+            case KeyEvent.KEYCODE_INFO: return c.getString(R.string.kn_info);
+            case KeyEvent.KEYCODE_GUIDE: return c.getString(R.string.kn_guide);
+            case KeyEvent.KEYCODE_CAPTIONS: return c.getString(R.string.kn_subtitles);
+            case KeyEvent.KEYCODE_MEDIA_PLAY:
+            case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE: return c.getString(R.string.kn_play);
+            case KeyEvent.KEYCODE_MEDIA_PAUSE: return c.getString(R.string.kn_pause);
+            case KeyEvent.KEYCODE_MEDIA_STOP: return c.getString(R.string.kn_stop);
+            case KeyEvent.KEYCODE_MEDIA_REWIND: return c.getString(R.string.kn_rewind);
+            case KeyEvent.KEYCODE_MEDIA_FAST_FORWARD: return c.getString(R.string.kn_ffwd);
+            case KeyEvent.KEYCODE_MEDIA_RECORD: return c.getString(R.string.kn_record);
+            case KeyEvent.KEYCODE_MEDIA_NEXT: return c.getString(R.string.kn_next);
+            case KeyEvent.KEYCODE_MEDIA_PREVIOUS: return c.getString(R.string.kn_previous);
+            default:
+                return KeyEvent.keyCodeToString(code).replace("KEYCODE_", "").replace('_', ' ');
+        }
+    }
+
     /** The CEC "user control" names, for the buttons a remote is likely to have. */
     static String nameOf(Context c, int cec) {
+        if (!Platform.isFireTv(c)) return androidName(c, cec);
         if (cec >= 0x20 && cec <= 0x29) return c.getString(R.string.keys_number, cec - 0x20);
         switch (cec) {
             case 0x72: return c.getString(R.string.keys_red);
@@ -207,7 +281,10 @@ final class KeyBindings {
 
     private static Learner learner;     // main thread
 
-    static void setLearner(Learner l) { learner = l; }
+    static void setLearner(Learner l) {
+        learner = l;
+        HomeRedirectService.updateKeyFilter();
+    }
 
     static Learner learner() { return learner; }
 
@@ -215,18 +292,26 @@ final class KeyBindings {
 
     static View build(final Context c, final SettingsPanel.Host host) {
         final Panel p = new Panel(c, c.getString(R.string.sys_tv_remote), null, Panel.SHEET);
+        // Android TV sees the buttons through the accessibility service, so it has to be on.
+        if (!Platform.isFireTv(c) && !SetupPanel.serviceEnabled(c)) {
+            p.addNote(c.getString(R.string.keys_need_service));
+        }
         p.addHeader(c.getString(R.string.keys_header_coloured));
-        for (int i = 0; i < DEFAULT_CODES.length; i++) {
+        int[] always = defaults(c);
+        for (int i = 0; i < always.length; i++) {
             if (i == COLOURED) p.addHeader(c.getString(R.string.keys_header_other));
-            addButton(c, host, p, DEFAULT_CODES[i]);
+            addButton(c, host, p, always[i]);
         }
         List<Integer> learned = new ArrayList<Integer>(Prefs.tvCecList(c));
         Collections.sort(learned);
+        if (always.length == COLOURED && !learned.isEmpty()) {
+            p.addHeader(c.getString(R.string.keys_header_other));
+        }
         for (int i = 0; i < learned.size(); i++) addButton(c, host, p, learned.get(i));
         p.addRow(c.getString(R.string.keys_add), "", new Runnable() {
             public void run() { host.showPanel(buildLearn(c, host)); }
         }).opens().setHelp(c.getString(R.string.keys_add_help));
-        p.addNote(c.getString(R.string.keys_note));
+        p.addNote(Platform.text(c, R.string.keys_note));
         p.addRow(c.getString(R.string.home_back), "", new Runnable() {
             public void run() { host.closePanel(); }
         });
@@ -237,7 +322,7 @@ final class KeyBindings {
             final int cec) {
         p.addRow(nameOf(c, cec), label(c, actionFor(c, cec)), new Runnable() {
             public void run() { host.showPanel(buildChoose(c, host, cec)); }
-        }).opens().setHelp(c.getString(R.string.keys_row_help));
+        }).opens().setHelp(Platform.text(c, R.string.keys_row_help));
     }
 
     /**
@@ -248,17 +333,17 @@ final class KeyBindings {
         final Panel p = new Panel(c, c.getString(R.string.keys_learn_title), null, Panel.SHEET);
         p.addText(c.getString(R.string.keys_learn_press));
         final TextView status = p.addText(c.getString(R.string.keys_learn_waiting));
-        p.addText(c.getString(R.string.keys_learn_note));
+        p.addText(Platform.text(c, R.string.keys_learn_note));
         p.addRow(c.getString(R.string.home_back), "", new Runnable() {
             public void run() { host.closePanel(); }
         });
         final KeyBindings.Learner learn = new KeyBindings.Learner() {
             public void onKey(int cec) {
-                if (reserved(cec)) {
+                if (reserved(c, cec)) {
                     status.setText(c.getString(R.string.keys_learn_reserved, nameOf(c, cec)));
                     return;
                 }
-                if (!isDefault(cec)) Prefs.addTvCec(c, cec);
+                if (!isDefault(c, cec)) Prefs.addTvCec(c, cec);
                 // The list is built again so that it shows the new button, with its choices on top.
                 host.closePanel();
                 host.closePanel();
@@ -369,6 +454,7 @@ final class KeyBindings {
     /** Off on a button that was added takes it off the list again; the always-listed stay. */
     private static void set(Context c, int cec, String action) {
         Prefs.setTvCec(c, cec, action);
-        if (OFF.equals(action) && !isDefault(cec)) Prefs.removeTvCec(c, cec);
+        if (OFF.equals(action) && !isDefault(c, cec)) Prefs.removeTvCec(c, cec);
+        HomeRedirectService.updateKeyFilter();
     }
 }

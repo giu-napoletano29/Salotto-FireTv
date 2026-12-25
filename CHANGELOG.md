@@ -3,6 +3,15 @@
 This fork keeps the original's version numbers and adds a fourth digit or a new minor. The
 original's history (up to 1.6.14) is in the git log below the fork's first commit.
 
+## 1.8.6-beta6
+
+Remote buttons on Android TV. Not yet tried with the TV's remote.
+
+- Android TV: the buttons of the TV's remote can be given a job (Home, an app, a channel).
+  They are read through the accessibility service, only while at least one has a job.
+- Android TV: a system settings entry whose screen will not start now opens the TV's main
+  settings instead of doing nothing.
+
 ## 1.8.6-beta5
 
 Live TV on the antenna. Not yet tried on the TV from Salotto.
